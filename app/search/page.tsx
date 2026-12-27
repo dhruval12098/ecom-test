@@ -1,136 +1,43 @@
-"use client";
-
-import { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import ApiService from "@/lib/api";
+import type { Metadata } from "next";
 import ProductCard from "@/components/common/ProductCard";
+import ApiService from "@/lib/api";
+import { allProducts, searchProducts } from "@/lib/catalog";
 
-interface Product {
-  id: number;
-  name: string;
-  price: number;
-  originalPrice?: number;
-  imageUrl: string;
-  discountPercentage?: string;
-  discountColor?: string;
-  rating?: number;
-  reviews?: number;
-  inStock?: boolean;
-  weight?: string;
-  origin?: string;
-  category?: string;
-  subcategory?: string;
-  slug?: string;
-  description?: string;
-  variants?: Array<{
-    price?: number | string;
-  }>;
+type Props = { searchParams: Promise<{ q?: string | string[] }> };
+
+const readQuery = async ({ searchParams }: Props) => String([(await searchParams).q ?? ""].flat()[0] ?? "").trim().slice(0, 100);
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const query = await readQuery(props);
+  return { title: query ? `Search results for "${query}"` : "Search", robots: { index: false, follow: true } };
 }
 
-function SearchPageInner() {
-  const searchParams = useSearchParams();
-  const query = (searchParams.get("q") || "").trim();
-  const [results, setResults] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    const run = async () => {
-      if (!query) {
-        setResults([]);
-        return;
-      }
-      setLoading(true);
-      try {
-        const categories = await ApiService.getCategories();
-        const products: Product[] = [];
-        categories.forEach((category: any) => {
-          category.subcategories.forEach((subcategory: any) => {
-            if (subcategory.products) {
-              subcategory.products.forEach((product: any) => {
-                products.push({
-                  ...product,
-                  imageUrl: product.imageUrl || product.image_url || product.image || "",
-                  category: category.slug,
-                  subcategory: subcategory.slug,
-                  slug:
-                    product.slug ||
-                    product.product_slug ||
-                    (product.id !== undefined && product.id !== null ? String(product.id) : "")
-                });
-              });
-            }
-          });
-        });
-        const filtered = products.filter((p) =>
-          p.name.toLowerCase().includes(query.toLowerCase())
-        );
-        setResults(filtered);
-      } finally {
-        setLoading(false);
-      }
-    };
-    run();
-  }, [query]);
+export default async function SearchPage(props: Props) {
+  const query = await readQuery(props);
+  const results = searchProducts(allProducts(await ApiService.getCategories()), query);
 
   return (
-    <div className="min-h-screen bg-gray-50 fade-in">
+    <main className="min-h-screen bg-gray-50 fade-in">
       <div className="max-w-7xl mx-auto px-6 py-10">
-        <h1 className="text-3xl font-bold text-gray-900">
-          Search results for "{query}"
-        </h1>
-        <p className="text-gray-600 mt-2">
-          {loading ? "Searching..." : `${results.length} results`}
-        </p>
-
-        {loading ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mt-8">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="bg-white border border-gray-200 rounded-2xl p-4">
-                <div className="skeleton w-full aspect-square rounded-xl mb-4" />
-                <div className="skeleton h-4 w-3/4 mb-2" />
-                <div className="skeleton h-4 w-1/2" />
-              </div>
-            ))}
-          </div>
-        ) : results.length === 0 ? (
-          <div className="mt-8 text-gray-600">No products found.</div>
-        ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mt-8">
-            {results.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={{
-                  id: product.id,
-                  name: product.name,
-                  price: product.price,
-                  originalPrice: product.originalPrice,
-                  variants: product.variants,
-                  imageUrl: product.imageUrl,
-                  discountPercentage: product.discountPercentage || "",
-                  discountColor: product.discountColor || "bg-red-500",
-                  description: product.description || "",
-                  rating: product.rating || 0,
-                  reviews: product.reviews || 0,
-                  inStock: product.inStock ?? true,
-                  weight: product.weight || "",
-                  origin: product.origin || "",
-                  category: product.category,
-                  subcategory: product.subcategory,
-                  slug: product.slug
-                }}
-              />
-            ))}
-          </div>
-        )}
+        <h1 className="text-3xl font-bold text-gray-900 break-words">{query ? <>Search results for &quot;{query}&quot;</> : "Search products"}</h1>
+        <form action="/search" role="search" className="mt-4 flex max-w-xl gap-2">
+          <input
+            key={query}
+            type="search"
+            name="q"
+            aria-label="Search products"
+            defaultValue={query}
+            placeholder="Search for products"
+            className="min-w-0 flex-1 rounded-lg border border-gray-400 bg-white px-4 py-2 text-gray-900"
+          />
+          <button type="submit" className="rounded-lg bg-[#266000] px-5 py-2 font-semibold text-white hover:bg-[#1f4f00]">Search</button>
+        </form>
+        {query && <p className="text-gray-600 mt-4">{results.length} results</p>}
+        {query && !results.length && <p className="mt-8 text-gray-600">No products found.</p>}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mt-8">
+          {results.map((product) => <ProductCard key={product.id} product={product} />)}
+        </div>
       </div>
-    </div>
-  );
-}
-
-export default function SearchPage() {
-  return (
-    <Suspense fallback={null}>
-      <SearchPageInner />
-    </Suspense>
+    </main>
   );
 }

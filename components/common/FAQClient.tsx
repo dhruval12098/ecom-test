@@ -37,7 +37,7 @@ export default function FAQClient({ faqs }: { faqs: FaqItem[] }) {
                   className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-gray-50 transition-colors duration-200"
                 >
                   <div className="flex items-center gap-4">
-                    <span className="text-gray-400 font-mono text-sm">
+                    <span className="text-gray-600 font-mono text-sm">
                       [{String(index + 1).padStart(2, "0")}]
                     </span>
                     <h3 className="text-lg font-normal text-gray-800">{faq.question}</h3>

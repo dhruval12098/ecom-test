@@ -4,9 +4,9 @@ const WelcomeSection = () => {
   return (
     <section className="w-[95%] mx-auto my-12 py-8">
       <div className="max-w-4xl mx-auto text-center space-y-6">
-        <h1 className="text-4xl md:text-5xl font-bold text-gray-800">
+        <h2 className="text-4xl md:text-5xl font-bold text-gray-800">
          Tulsi — Belgium-based Indian grocery store
-        </h1>
+        </h2>
         
         <div className="space-y-4 text-gray-700 leading-relaxed">
           <p className="text-lg">

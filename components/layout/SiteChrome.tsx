@@ -1,22 +1,23 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import Header from "@/components/layout/Header";
+import { Suspense } from "react";
+import Header, { type ShopMenu } from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-// import SupportWidget from "@/components/support/SupportWidget";
+import CookieBanner from "@/components/consent/CookieBanner";
 
 const HIDE_ON = ["/login", "/signup"];
 
-export default function SiteChrome({ children }: { children: React.ReactNode }) {
+export default function SiteChrome({ children, menu }: { children: React.ReactNode; menu: ShopMenu }) {
   const pathname = usePathname();
   const hideChrome = pathname ? HIDE_ON.includes(pathname) : false;
 
   return (
     <>
-      {!hideChrome && <Header />}
+      {!hideChrome && <Header menu={menu} />}
       {children}
-      {!hideChrome && <Footer />}
-      {/* <SupportWidget /> */}
+      {!hideChrome && <Suspense><Footer settings={menu.settings} /></Suspense>}
+      <CookieBanner />
     </>
   );
 }

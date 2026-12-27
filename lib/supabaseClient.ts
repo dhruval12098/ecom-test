@@ -1,14 +1,43 @@
 import { createClient } from "@supabase/supabase-js";
+import { announceLogin } from "@/lib/login";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const FORGET_LATER = "tulsi_forget_login";
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  // Keep runtime stable in dev; auth screens will show a friendly error.
-  console.warn("Missing Supabase env vars: NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY");
-}
+/** Without "Remember me" the login only lasts until the browser tab is closed. */
+export const keepLoggedIn = (isKept: boolean) => {
+  try {
+    if (isKept) localStorage.removeItem(FORGET_LATER);
+    else localStorage.setItem(FORGET_LATER, "1");
+  } catch {
+    // Storage is blocked: the login only lasts as long as the page.
+  }
+};
+
+const storage = {
+  getItem: (key: string) => sessionStorage.getItem(key) ?? localStorage.getItem(key),
+  setItem: (key: string, value: string) => {
+    const [used, other] = localStorage.getItem(FORGET_LATER) ? [sessionStorage, localStorage] : [localStorage, sessionStorage];
+    used.setItem(key, value);
+    other.removeItem(key);
+  },
+  removeItem: (key: string) => {
+    sessionStorage.removeItem(key);
+    localStorage.removeItem(key);
+  }
+};
+
+const canStore = () => {
+  try {
+    return typeof window !== "undefined" && Boolean(window.localStorage && window.sessionStorage);
+  } catch {
+    return false;
+  }
+};
 
 export const supabase = createClient(
-  supabaseUrl || "http://localhost:54321",
-  supabaseAnonKey || "public-anon-key"
+  // Without these settings the shop still opens; logging in then says that it failed.
+  process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321",
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "public-anon-key",
+  canStore() ? { auth: { storage } } : undefined
 );
+announceLogin(supabase);

@@ -9,6 +9,6 @@ type FaqItem = {
 };
 
 export default async function FAQ() {
-  const faqs = (await ApiService.getFaqs(true)) as FaqItem[];
+  const faqs = (await ApiService.getFaqs()) as FaqItem[];
   return <FAQClient faqs={faqs || []} />;
 }

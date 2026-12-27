@@ -1,240 +1,108 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, startTransition, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Check, ShoppingCart, Trash2, RotateCcw } from "lucide-react";
+import { addLine, addLines, type CartItem, isSameLine, mostOf, type NewItem, readCart } from "@/lib/cart";
 
-interface CartItem {
-  id: number;
-  name: string;
-  price: number;
-  originalPrice?: number;
-  imageUrl: string;
-  quantity: number;
-  weight: string;
-  inStock: boolean;
-  stockQuantity?: number | null;
-  variantId?: number | null;
-  variantName?: string | null;
-  category?: string;
-  subcategory?: string;
-  slug?: string;
-  shippingMethod?: string;
-  shipping_method?: string;
-  categoryId?: number | null;
-  isSpecial?: boolean;
-  bulkOrderLimit?: number | null;
-  preorderOnly?: boolean | null;
-  cutoffTime?: string | null;
-  availableDays?: string[] | null;
-}
+type Line = Pick<CartItem, "id" | "variantId" | "isSpecial">;
 
 interface CartContextType {
   cartItems: CartItem[];
-  addToCart: (item: Omit<CartItem, 'quantity'>, showNotification?: boolean) => void;
-  removeFromCart: (id: number, variantId?: number | null) => void;
-  updateQuantity: (id: number, quantity: number, variantId?: number | null) => void;
+  /** False until the saved cart is read. Until then an empty cart says nothing. */
+  isLoaded: boolean;
+  addToCart: (item: NewItem, quantity?: number) => void;
+  /** Adds a whole order at once, without messages. Gives back the names of what did not fit. */
+  addMany: (lines: CartItem[]) => string[];
+  removeFromCart: (line: Line) => void;
+  /** "most" is what the shop has now. */
+  updateQuantity: (line: Line, quantity: number, most?: number | null) => void;
   clearCart: () => void;
   getTotalItems: () => number;
-  getTotalPrice: () => number;
 }
 
-const CartContext = createContext<CartContextType | undefined>(undefined);
+const KEY = "cart";
+const CartContext = createContext<CartContextType | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const [isClient, setIsClient] = useState(false);
+  const router = useRouter();
+  // null until the saved cart is read, so an empty cart is never saved over it.
+  const [saved, setSaved] = useState<CartItem[] | null>(null);
+  // Always the newest cart, also for two changes right after each other.
+  const current = useRef<CartItem[]>([]);
+  const cartItems = saved ?? [];
 
-  // Load cart from localStorage after component mounts
-  useEffect(() => {
-    setIsClient(true);
-    if (typeof window !== 'undefined') {
-      const savedCart = localStorage.getItem('cart');
-      if (savedCart) {
-        try {
-          const parsed = JSON.parse(savedCart);
-          if (Array.isArray(parsed)) {
-            const sanitized = parsed.map((item) => ({
-              ...item,
-              price: Number.isFinite(Number(item.price)) ? Number(item.price) : 0,
-              originalPrice: Number.isFinite(Number(item.originalPrice)) ? Number(item.originalPrice) : undefined,
-              quantity: Number.isFinite(Number(item.quantity)) ? Number(item.quantity) : 1,
-              inStock: typeof item.inStock === "boolean" ? item.inStock : true,
-              imageUrl: item.imageUrl || ""
-            }));
-            setCartItems(sanitized);
-          } else {
-            setCartItems([]);
-          }
-        } catch (e) {
-          console.error('Failed to parse cart from localStorage');
-          localStorage.removeItem('cart');
-        }
-      }
-    }
+  const show = useCallback((items: CartItem[]) => {
+    current.current = items;
+    setSaved(items);
   }, []);
+  const change = useCallback((items: CartItem[]) => {
+    show(items);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(items));
+    } catch {
+      // Storage is full or blocked. The cart still works until the page is closed.
+    }
+  }, [show]);
 
-  // Save cart to localStorage whenever it changes
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('cart', JSON.stringify(cartItems));
-    }
-  }, [cartItems]);
-
-  const normalizeVariantId = (variantId?: number | null) =>
-    variantId === undefined ? null : variantId;
-
-  const isSameCartLine = (a: CartItem, b: { id: number; variantId?: number | null }) =>
-    a.id === b.id && normalizeVariantId(a.variantId) === normalizeVariantId(b.variantId);
-
-  const addToCart = (item: Omit<CartItem, 'quantity'>, showNotification: boolean = true) => {
-    setCartItems(prevItems => {
-      const nextIsSpecial = Boolean(item.isSpecial);
-      const hasSpecial = prevItems.some((i) => Boolean(i.isSpecial));
-      const hasNormal = prevItems.some((i) => !Boolean(i.isSpecial));
-      const wouldMix = (nextIsSpecial && hasNormal) || (!nextIsSpecial && hasSpecial);
-      if (wouldMix) {
-        if (showNotification) {
-          toast.error("Meals must be ordered separately", {
-            description:
-              "Meals are pickup-only and can’t be combined with delivery items. Please clear the cart or checkout first.",
-            action: {
-              label: "View Cart",
-              onClick: () => (window.location.href = "/cart")
-            }
-          });
-        }
-        return prevItems;
+    const load = () => {
+      try {
+        show(readCart(localStorage.getItem(KEY)));
+      } catch {
+        show([]);
       }
+    };
+    // Not urgent: the rest of the page becomes clickable first.
+    startTransition(load);
+    // Another tab changed the cart.
+    const onStorage = (event: StorageEvent) => event.key === KEY && load();
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [show]);
 
-      const existingItem = prevItems.find(cartItem => isSameCartLine(cartItem, item));
-      const limitRaw = item.bulkOrderLimit ?? null;
-      const limit = Number.isFinite(Number(limitRaw)) && Number(limitRaw) > 0 ? Number(limitRaw) : null;
-
-      if (existingItem) {
-        if (limit !== null && existingItem.quantity >= limit) {
-          if (showNotification) {
-            toast.info("Bulk limit reached", {
-              description: `You can only order up to ${limit} for this item.`
-            });
-          }
-          return prevItems;
-        }
-        // If item exists, increase quantity
-        const updatedItems = prevItems.map(cartItem =>
-          isSameCartLine(cartItem, item)
-            ? { ...cartItem, quantity: cartItem.quantity + 1 }
-            : cartItem
-        );
-        
-        // Show toast notification for quantity increase (only if requested)
-        if (showNotification) {
-          toast.success(`${item.name} quantity increased to ${existingItem.quantity + 1}`, {
-            duration: 2000,
-            icon: <ShoppingCart className="h-5 w-5" />,
-            id: `cart-${item.id}`,
-          });
-        }
-        
-        return updatedItems;
-      } else {
-        if (limit !== null && limit < 1) {
-          if (showNotification) {
-            toast.info("Bulk limit reached", {
-              description: `You can only order up to ${limit} for this item.`
-            });
-          }
-          return prevItems;
-        }
-        // If item doesn't exist, add new item with quantity 1
-        const newItem = { ...item, quantity: 1 };
-        
-        // Show toast notification for new item added (only if requested)
-        if (showNotification) {
-          toast.success(`${item.name} added to cart`, {
-            duration: 2000,
-            icon: <Check className="h-5 w-5" />,
-            id: `cart-${item.id}`,
-            action: {
-              label: 'View Cart',
-              onClick: () => window.location.href = '/cart'
-            }
-          });
-        }
-        
-        return [...prevItems, newItem];
-      }
+  const addToCart = (item: NewItem, quantity = 1) => {
+    const { items, notice } = addLine(current.current, item, quantity);
+    change(items);
+    toast[notice.kind](notice.title, {
+      id: `cart-${item.id}`,
+      description: notice.description,
+      action: notice.toCart ? { label: "View Cart", onClick: () => router.push("/cart") } : undefined
     });
   };
 
-  const removeFromCart = (id: number, variantId?: number | null) => {
-    const itemToRemove = cartItems.find(item => isSameCartLine(item, { id, variantId }));
-    setCartItems(prevItems => prevItems.filter(item => !isSameCartLine(item, { id, variantId })));
-    
-    if (itemToRemove) {
-      toast.info(`${itemToRemove.name} removed from cart`, {
-        duration: 2000,
-        icon: <Trash2 className="h-5 w-5" />,
-      });
-    }
+  const addMany = useCallback((lines: CartItem[]) => {
+    const { items, left } = addLines(current.current, lines);
+    change(items);
+    return left;
+  }, [change]);
+
+  const removeFromCart = (wanted: Line) => {
+    const item = current.current.find((line) => isSameLine(line, wanted));
+    if (!item) return;
+    change(current.current.filter((line) => line !== item));
+    toast.info(`${item.name} removed from cart`);
   };
 
-  const updateQuantity = (id: number, quantity: number, variantId?: number | null) => {
-    if (quantity < 1) {
-      removeFromCart(id, variantId);
-      return;
-    }
-    
-    const itemToUpdate = cartItems.find(item => isSameCartLine(item, { id, variantId }));
-    const limitRaw = itemToUpdate?.bulkOrderLimit ?? null;
-    const limit = Number.isFinite(Number(limitRaw)) && Number(limitRaw) > 0 ? Number(limitRaw) : null;
-    if (limit !== null && quantity > limit) {
-      toast.info("Bulk limit reached", {
-        description: `You can only order up to ${limit} for this item.`
-      });
-      quantity = limit;
-    }
-    setCartItems(prevItems =>
-      prevItems.map(item =>
-        isSameCartLine(item, { id, variantId }) ? { ...item, quantity } : item
-      )
-    );
-    
-    if (itemToUpdate && quantity > itemToUpdate.quantity) {
-      toast.success(`${itemToUpdate.name} quantity updated to ${quantity}`, {
-        duration: 2000,
-        icon: <ShoppingCart className="h-5 w-5" />,
-      });
-    }
+  const updateQuantity = (wanted: Line, quantity: number, stock?: number | null) => {
+    if (quantity < 1) return removeFromCart(wanted);
+    const item = current.current.find((line) => isSameLine(line, wanted));
+    if (!item) return;
+    const { most, reason } = mostOf({ bulkOrderLimit: item.bulkOrderLimit, stockQuantity: stock });
+    const next = Math.max(1, Math.min(quantity, most));
+    change(current.current.map((line) => (line === item ? { ...line, quantity: next } : line)));
+    const id = `cart-${item.id}`;
+    if (next < quantity) toast.info("Maximum reached", { id, description: reason });
+    else toast.success(`${item.name} quantity updated to ${next}`, { id });
   };
 
-  const clearCart = () => {
-    setCartItems([]);
-    toast.success('Cart cleared successfully', {
-      duration: 2000,
-      icon: <RotateCcw className="h-5 w-5" />,
-    });
-  };
+  const clearCart = useCallback(() => change([]), [change]);
 
-  const getTotalItems = () => {
-    return cartItems.reduce((total, item) => total + item.quantity, 0);
-  };
-
-  const getTotalPrice = () => {
-    return cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
-  };
+  const getTotalItems = () => cartItems.reduce((total, item) => total + item.quantity, 0);
 
   return (
     <CartContext.Provider
-      value={{
-        cartItems,
-        addToCart,
-        removeFromCart,
-        updateQuantity,
-        clearCart,
-        getTotalItems,
-        getTotalPrice
-      }}
+      value={{ cartItems, isLoaded: saved !== null, addToCart, addMany, removeFromCart, updateQuantity, clearCart, getTotalItems }}
     >
       {children}
     </CartContext.Provider>
@@ -243,20 +111,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
 export function useCart() {
   const context = useContext(CartContext);
-  if (context === undefined) {
-    if (process.env.NODE_ENV !== "production") {
-      // Avoid crashing the app in dev if a provider is temporarily missing.
-      console.warn("useCart used without CartProvider; returning safe defaults.");
-    }
-    return {
-      cartItems: [],
-      addToCart: () => {},
-      removeFromCart: () => {},
-      updateQuantity: () => {},
-      clearCart: () => {},
-      getTotalItems: () => 0,
-      getTotalPrice: () => 0
-    } as CartContextType;
-  }
+  if (!context) throw new Error("useCart needs a CartProvider around it");
   return context;
 }

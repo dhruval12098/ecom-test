@@ -1,239 +1,135 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { CheckCircle2, Package } from "lucide-react";
-import ApiService from "@/lib/api";
-import { formatCurrency } from "@/lib/currency";
+import Link from "next/link";
+import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
+import ApiService from "@/lib/api";
+import { isEmail } from "@/lib/checkout";
+import { formatCurrency } from "@/lib/currency";
+import { STATUS_STYLES, statusLabel } from "@/lib/orders";
 
-interface Order {
-  id: number;
-  orderNumber: string;
-  date: string;
-  status: string;
-  total: number;
-  items: number;
-}
+type Order = { id: number; order_code?: string; order_number?: string; created_at?: string; status?: string; total_amount?: number; items_count?: number };
+type Stage = "email" | "code" | "verified";
+
+const input = "w-full border border-gray-300 rounded-lg px-4 py-2 text-sm";
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : "Something went wrong. Please try again.");
+
+const OrderCard = ({ order }: { order: Order }) => {
+  const status = statusLabel(order.status);
+  const count = Number(order.items_count || 0);
+  return (
+    <li className="bg-white border border-black rounded-2xl p-4 sm:p-6 hover:border-[#266000] transition-colors flex flex-col md:flex-row md:justify-between gap-4">
+      <div>
+        <h2 className="flex items-center gap-3 mb-2 text-base sm:text-lg font-bold text-gray-900">
+          Order #{order.order_code || order.order_number || order.id}
+          <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${STATUS_STYLES[status] ?? "bg-gray-50 text-gray-700 border-gray-200"}`}>{status}</span>
+        </h2>
+        <p className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm text-gray-600">
+          <span className="flex items-center"><Package size={16} className="mr-1" aria-hidden />{count} {count === 1 ? "item" : "items"}</span>
+          {order.created_at && <span>Placed on {new Date(order.created_at).toLocaleDateString()}</span>}
+        </p>
+      </div>
+      <div className="flex flex-col md:items-end gap-4">
+        <div className="text-xl sm:text-2xl font-bold text-gray-900">{formatCurrency(Number(order.total_amount || 0))}</div>
+        <Link href={`/orders/${order.id}`} className="text-[#266000] font-semibold hover:underline text-sm">View Details</Link>
+      </div>
+    </li>
+  );
+};
 
 export default function GuestOrdersPage() {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
-  const [isVerified, setIsVerified] = useState(false);
-  const [isSendingOtp, setIsSendingOtp] = useState(false);
-  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [stage, setStage] = useState<Stage>("email");
+  const [busy, setBusy] = useState<"send" | "check" | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState("");
 
-  const normalizeStatus = (value: string) => {
-    const raw = (value || "").toString().trim().toLowerCase();
-    if (!raw) return "Pending";
-    if (raw === "out_for_delivery" || raw === "out for delivery") return "Out for Delivery";
-    return raw.charAt(0).toUpperCase() + raw.slice(1);
+  const run = async (name: "send" | "check", work: () => Promise<void>) => {
+    setBusy(name);
+    setError("");
+    try {
+      await work();
+    } catch (problem) {
+      setError(messageOf(problem));
+    } finally {
+      setBusy(null);
+    }
   };
 
-  const statusStyles: Record<string, string> = {
-    Pending: "bg-amber-50 text-amber-700 border-amber-200",
-    Confirmed: "bg-blue-50 text-blue-700 border-blue-200",
-    Preparing: "bg-purple-50 text-purple-700 border-purple-200",
-    "Out for Delivery": "bg-indigo-50 text-indigo-700 border-indigo-200",
-    Delivered: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    Cancelled: "bg-rose-50 text-rose-700 border-rose-200",
-    Shipped: "bg-sky-50 text-sky-700 border-sky-200"
-  };
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const stored = sessionStorage.getItem("guestOrdersState");
-    if (!stored) return;
-    try {
-      const parsed = JSON.parse(stored);
-      if (parsed?.email) setEmail(String(parsed.email));
-      if (parsed?.otpSent) setOtpSent(Boolean(parsed.otpSent));
-      if (parsed?.isVerified) setIsVerified(Boolean(parsed.isVerified));
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    sessionStorage.setItem(
-      "guestOrdersState",
-      JSON.stringify({
-        email,
-        otpSent,
-        isVerified
-      })
-    );
-  }, [email, otpSent, isVerified]);
-
-  const prevEmail = useRef<string | null>(null);
-  useEffect(() => {
-    if (prevEmail.current === null) {
-      prevEmail.current = email;
-      return;
-    }
-    if (prevEmail.current !== email) {
-      // Reset flow if email changes
-      setOrders([]);
-      setError(null);
-      setOtpSent(false);
-      setIsVerified(false);
-      setCode("");
-      prevEmail.current = email;
-    }
-  }, [email]);
-
-  const handleSendCode = async () => {
-    if (!email.trim()) {
-      setError("Please enter your email.");
-      return;
-    }
-    try {
-      setIsSendingOtp(true);
-      setError(null);
+  const send = (event: FormEvent) => {
+    event.preventDefault();
+    if (!isEmail(email)) return setError("Enter a valid email like name@example.com.");
+    void run("send", async () => {
       await ApiService.requestGuestOrdersOtp(email.trim());
-      setOtpSent(true);
+      setStage("code");
       toast.success("Verification code sent.");
-    } catch (e: any) {
-      const msg = e?.message || "Failed to send verification code.";
-      setError(msg);
-    } finally {
-      setIsSendingOtp(false);
-    }
+    });
   };
-
-  const handleVerify = async () => {
-    if (!email.trim() || !code.trim()) {
-      toast.error("Enter your email and verification code.");
-      return;
-    }
-    try {
-      setIsVerifyingOtp(true);
-      setError(null);
-      const data = await ApiService.verifyGuestOrdersOtp({ email: email.trim(), code: code.trim() });
-      const mapped = (data || []).map((order: any) => ({
-        id: Number(order.id),
-        orderNumber: String(order.order_number || order.order_code || order.id),
-        date: order.created_at ? new Date(order.created_at).toLocaleDateString() : "",
-        status: normalizeStatus(order.status || "pending"),
-        total: Number(order.total_amount || 0),
-        items: Number(order.items_count || 0)
-      }));
-      setOrders(mapped);
-      setIsVerified(true);
-      if (typeof window !== "undefined") {
-        const allowedOrderIds = mapped.map((order: Order) => String(order.id));
-        sessionStorage.setItem("guestOrdersAllowedIds", JSON.stringify(allowedOrderIds));
-      }
-      if (!mapped.length) {
-        toast.message("No orders found for this email.");
-      }
-    } catch (e: any) {
-      const msg = e?.message || "Verification failed.";
-      setError(msg);
-    } finally {
-      setIsVerifyingOtp(false);
-    }
+  const check = (event: FormEvent) => {
+    event.preventDefault();
+    if (!code.trim()) return setError("Enter the code from the email.");
+    void run("check", async () => {
+      setOrders(await ApiService.verifyGuestOrdersOtp({ email: email.trim(), code: code.trim() }));
+      setStage("verified");
+    });
   };
 
   return (
-    <div className="min-h-screen bg-white py-10">
+    <main className="min-h-screen bg-white py-10">
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
-        <div className="mb-6">
-          <Link href="/login" className="text-sm text-[#266000] font-semibold hover:underline">
-            Back to login
-          </Link>
-        </div>
-
+        <Link href="/login" className="mb-6 inline-block text-sm text-[#266000] font-semibold hover:underline">Back to login</Link>
         <div className="bg-white border border-black rounded-2xl p-6 sm:p-8 mb-8">
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Find your guest orders</h1>
-          <p className="text-sm text-gray-600 mb-6">
-            Enter your email to receive a verification code. Use it to view your orders.
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-4">
+          <p className="text-sm text-gray-600 mb-6">Enter your email to receive a verification code. Use it to view your orders.</p>
+          <form onSubmit={send} noValidate className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-4">
             <div className="sm:col-span-2 relative">
               <input
                 type="email"
+                aria-label="Email address"
                 placeholder="Email address"
+                autoComplete="email"
+                maxLength={254}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm pr-10"
+                onChange={(event) => {
+                  // Another address needs its own code.
+                  setEmail(event.target.value);
+                  setCode("");
+                  setOrders([]);
+                  setError("");
+                  setStage("email");
+                }}
+                className={`${input} pr-10`}
               />
-              {isVerified && (
-                <CheckCircle2 className="h-5 w-5 text-emerald-600 absolute right-3 top-1/2 -translate-y-1/2" />
-              )}
+              {stage === "verified" && <CheckCircle2 role="img" aria-label="Verified" className="h-5 w-5 text-emerald-600 absolute right-3 top-1/2 -translate-y-1/2" />}
             </div>
-            <button
-              type="button"
-              onClick={handleSendCode}
-              disabled={isSendingOtp || isVerifyingOtp}
-              className="bg-black text-white px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-70"
-            >
-              {isSendingOtp ? "Sending..." : "Send Code"}
+            <button type="submit" disabled={busy !== null} className="bg-black text-white px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-70">
+              {busy === "send" ? "Sending..." : stage === "email" ? "Send Code" : "Send New Code"}
             </button>
-          </div>
-
-          {otpSent && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+          </form>
+          {stage === "code" && (
+            <form onSubmit={check} noValidate className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
               <input
-                type="text"
+                aria-label="Verification code"
                 placeholder="Verification code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={10}
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
-                className="sm:col-span-2 border border-gray-300 rounded-lg px-4 py-2 text-sm"
+                onChange={(event) => setCode(event.target.value)}
+                className={`sm:col-span-2 ${input}`}
               />
-              <button
-                type="button"
-                onClick={handleVerify}
-                disabled={isSendingOtp || isVerifyingOtp}
-                className="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-70"
-              >
-                {isVerifyingOtp ? "Verifying..." : "View Orders"}
+              <button type="submit" disabled={busy !== null} className="bg-yellow-500 hover:bg-yellow-600 text-gray-900 px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-70">
+                {busy === "check" ? "Verifying..." : "View Orders"}
               </button>
-            </div>
+            </form>
           )}
-
-          {error && <div className="text-sm text-red-600 mt-4">{error}</div>}
+          {error && <p role="alert" className="text-sm text-red-700 mt-4">{error}</p>}
         </div>
-
-        <div className="space-y-4">
-          {orders.length === 0 && (
-            <div className="text-sm text-gray-600">No orders to display.</div>
-          )}
-          {orders.map((order) => (
-            <div key={order.id} className="bg-white border border-black rounded-2xl p-4 sm:p-6 hover:border-[#266000] transition-colors">
-              <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-4">
-                <div className="flex-grow">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h4 className="text-base sm:text-lg font-bold text-gray-900">Order #{order.orderNumber}</h4>
-                    <span className={`inline-block px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-bold border ${statusStyles[order.status] || "bg-gray-50 text-gray-700 border-gray-200"}`}>
-                      {order.status}
-                    </span>
-                  </div>
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6 text-xs sm:text-sm text-gray-600">
-                    <span className="flex items-center">
-                      <Package size={16} className="mr-1" />
-                      {order.items} {order.items === 1 ? "item" : "items"}
-                    </span>
-                    <span>Placed on {order.date}</span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col md:items-end gap-4">
-                  <div className="text-xl sm:text-2xl font-bold text-gray-900">{formatCurrency(order.total)}</div>
-                  <Link href={`/orders/${order.id}`} className="text-[#266000] font-semibold hover:underline text-sm">
-                    View Details
-                  </Link>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+        {stage === "verified" && !orders.length && <p role="status" className="text-sm text-gray-600">No orders found for this email.</p>}
+        <ul className="space-y-4">{orders.map((order) => <OrderCard key={order.id} order={order} />)}</ul>
       </div>
-    </div>
+    </main>
   );
 }

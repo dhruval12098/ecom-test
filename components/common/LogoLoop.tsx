@@ -1,57 +1,17 @@
-'use client';
+import Image from "next/image";
 
-import { useEffect, useRef, useMemo } from 'react';
-
-interface LogoLoopProps {
-  logos: string[];
-  logoHeight?: string; // Tailwind class for height
-  gap?: string; // Tailwind class for spacing
-}
-
-export default function LogoLoop({ logos, logoHeight = 'h-24', gap = 'mx-10' }: LogoLoopProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const animationRef = useRef<{ x: number; animationFrameId: number | null }>({
-    x: 0,
-    animationFrameId: null
-  });
-  
-  // Memoize the duplicated logos to prevent recreation on every render
-  const duplicatedLogos = useMemo(() => [...logos, ...logos], [logos]); // Duplicate logos for seamless loop
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const speed = 0.5; // px per frame
-    
-    const animate = () => {
-      animationRef.current.x -= speed;
-      // Reset when first set of logos is completely scrolled off screen
-      if (Math.abs(animationRef.current.x) >= container.scrollWidth / 2) {
-        animationRef.current.x = 0;
-      }
-      container.style.transform = `translateX(${animationRef.current.x}px)`;
-      animationRef.current.animationFrameId = requestAnimationFrame(animate);
-    };
-
-    animate();
-
-    return () => {
-      if (animationRef.current.animationFrameId) {
-        cancelAnimationFrame(animationRef.current.animationFrameId);
-      }
-    };
-  }, []); // Empty dependency array to prevent constant reinitialization
-
+/** Brand logos that slide by without end. It stands still for people who asked their device for less movement. */
+export default function LogoLoop({ logos }: { logos: { src: string; name: string }[] }) {
   return (
-    <div className="overflow-hidden py-8">
-      <div ref={containerRef} className="flex items-center whitespace-nowrap">
-        {duplicatedLogos.map((logo, index) => (
-          <div key={index} className={`${gap} flex items-center justify-center flex-shrink-0`}>
-            <img src={logo} alt="brand-logo" className={`${logoHeight} object-contain`} />
-          </div>
+    <div className="logo-loop overflow-clip py-8">
+      <ul className="logo-loop-track flex w-max items-center">
+        {/* The second half is a copy that makes the loop seamless. */}
+        {[...logos, ...logos].map(({ src, name }, index) => (
+          <li key={index} aria-hidden={index >= logos.length || undefined} className="mx-12 shrink-0">
+            <Image src={src} alt={index < logos.length ? name : ""} width={200} height={72} className="h-18 w-auto max-w-[240px] object-contain" unoptimized={src.endsWith(".svg")} />
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }

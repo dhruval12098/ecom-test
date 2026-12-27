@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Browser tests
+/.next-test/
+/test-report/
+/test-results/
+
+!.env.example

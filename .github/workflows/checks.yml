@@ -1,0 +1,89 @@
+name: Checks
+
+# Vercel puts a new version live only after "verify" passes (Vercel > Settings > Deployment Checks).
+on:
+  push:
+    branches: [main, test] # push to "test" first, merge into "main" when everything is green
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Stand-ins only. The checks never reach a real service.
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:1
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: checks-only
+      NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:1
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install the exact locked packages
+        run: npm ci
+      - name: Types
+        run: npm run typecheck
+      - name: Lint (problems from before December 2026 are listed in eslint-suppressions.json)
+        if: ${{ !cancelled() }}
+        run: npm run lint
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  browser:
+    name: browser
+    # The real app and the real backend on a practice database. Nothing outside the runner is used.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      BACKEND_DIR: ${{ github.workspace }}/backend
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: app
+      - uses: actions/checkout@v4
+        with:
+          repository: dhruval12098/ecom-backend
+          # New versions of the three projects are tried together on their "test" branches.
+          ref: ${{ github.ref_name == 'test' && 'test' || 'main' }}
+          path: backend
+          # Only needed when the backend repository is private: a token that may read it.
+          token: ${{ secrets.BACKEND_READ_TOKEN || github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            backend/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: backend
+      - run: npx playwright install --with-deps chromium
+      - name: Click through the whole app
+        run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: browser-report
+          path: app/test-report
+          retention-days: 7

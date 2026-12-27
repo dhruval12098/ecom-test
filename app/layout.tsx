@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import SmoothScrollProvider from "@/components/SmoothScrollProvider";
+import localFont from "next/font/local";
 import "./globals.css";
 import { CartProvider } from "@/contexts/CartContext";
 import { Toaster } from "@/components/ui/sonner";
@@ -7,10 +7,11 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import ConditionalChrome from "@/components/layout/ConditionalChrome";
 import RouteLoader from "@/components/ui/RouteLoader";
 import { Suspense } from "react";
+import ApiService from "@/lib/api";
+import { siteUrl } from "@/lib/site";
+import { HIDE_ANSWERED } from "@/lib/consent-script";
 
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+const jakarta = localFont({ src: "./fonts/PlusJakartaSans.woff2", weight: "200 800", variable: "--font-jakarta" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -41,26 +42,28 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const menu = await ApiService.getMenu();
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={jakarta.variable} suppressHydrationWarning>
       <body
-        className={`antialiased`}
+        className="antialiased"
         suppressHydrationWarning
       >
+        <script dangerouslySetInnerHTML={{ __html: HIDE_ANSWERED }} />
+        <noscript><style>{".cookie-question{display:none}"}</style></noscript>
         <AuthProvider>
           <CartProvider>
-            <SmoothScrollProvider>
-              <Suspense fallback={null}>
-                <RouteLoader />
-              </Suspense>
-              <ConditionalChrome>{children}</ConditionalChrome>
-              <Toaster />
-            </SmoothScrollProvider>
+            <Suspense fallback={null}>
+              <RouteLoader />
+            </Suspense>
+            <ConditionalChrome menu={menu}>{children}</ConditionalChrome>
+            <Toaster />
           </CartProvider>
         </AuthProvider>
       </body>

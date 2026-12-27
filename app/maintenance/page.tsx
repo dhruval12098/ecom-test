@@ -1,63 +1,33 @@
-import Script from "next/script";
+import type { Metadata } from "next";
+import Image from "next/image";
 import { redirect } from "next/navigation";
+import { API_BASE_URL } from "@/lib/api/client";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "We’ll be right back", robots: { index: false } };
 
-async function getMaintenanceMessage() {
+const MESSAGE = "We are performing scheduled maintenance. Please check back soon.";
+
+const readSettings = async () => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/settings`, {
-      cache: "no-store",
-    });
-    const result = await response.json();
-    const raw = result?.data?.maintenance_enabled;
-    const enabled = raw === true || raw === 1 || raw === "1" || raw === "true";
-    const message =
-      result?.data?.maintenance_message ||
-      "We are performing scheduled maintenance. Please check back soon.";
-    return { enabled, message };
+    const response = await fetch(`${API_BASE_URL}/api/settings`, { cache: "no-store" });
+    return response.ok ? (await response.json())?.data : null;
   } catch {
-    return {
-      enabled: true,
-      message:
-        "We are performing scheduled maintenance. Please check back soon.",
-    };
+    return null;
   }
-}
+};
 
 export default async function MaintenancePage() {
-  const { enabled, message } = await getMaintenanceMessage();
-
-  if (!enabled) {
-    redirect("/");
-  }
-
+  const settings = await readSettings();
+  if (settings && ![true, 1, "1", "true"].includes(settings.maintenance_enabled)) redirect("/");
   return (
-    <div className="min-h-screen flex items-center justify-center bg-neutral-50 px-6">
-      <Script
-        src="https://unpkg.com/@dotlottie/player-component@2.7.12/dist/dotlottie-player.js"
-        strategy="afterInteractive"
-      />
+    <main className="min-h-screen flex items-center justify-center bg-neutral-50 px-6">
       <div className="max-w-lg text-center space-y-4">
-        <h1 className="text-3xl font-semibold text-neutral-900">
-          We’ll be right back
-        </h1>
-        <div className="mx-auto w-full max-w-xs">
-          {/* dotlottie player web component */}
-          <dotlottie-player
-            src="/brands/maintenance_mode.lottie"
-            background="transparent"
-            speed="1"
-            loop
-            autoplay
-            style={{ width: "100%", height: "260px" }}
-          ></dotlottie-player>
-        </div>
-        <p className="text-neutral-600">{message}</p>
-        <p className="text-sm text-neutral-500">
-          Thanks for your patience.
-        </p>
+        <h1 className="text-3xl font-semibold text-neutral-900">We’ll be right back</h1>
+        <Image src="/brands/maintenance.webp" alt="" width={320} height={260} unoptimized priority className="mx-auto" />
+        <p className="text-neutral-600">{settings?.maintenance_message || MESSAGE}</p>
+        <p className="text-sm text-neutral-600">Thanks for your patience.</p>
       </div>
-    </div>
+    </main>
   );
 }

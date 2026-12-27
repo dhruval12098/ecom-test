@@ -5,13 +5,6 @@
 /* rest of your CSS below */
 
 
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  src: url('/fonts/PlusJakartaSans-VariableFont_wght.ttf') format('truetype');
-  font-weight: 100 900;
-  font-display: swap;
-}
-
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -19,7 +12,7 @@
 
 /* Theme variables - using CSS custom properties */
 :root {
-  --font-sans: 'Plus Jakarta Sans', sans-serif;
+  --font-sans: var(--font-jakarta), sans-serif;
   --font-mono: 'Courier New', Courier, monospace;
 }
 
@@ -230,16 +223,30 @@ html {
   animation: fadeIn 240ms ease-out;
 }
 
+html[data-cookies="answered"] .cookie-question { display: none; }
+
+/* Parts of a long page are only drawn when they come near the screen. */
+.draw-later { content-visibility: auto; contain-intrinsic-size: auto 500px; }
+
 /* Route progress bar */
 .route-progress {
   position: fixed;
   top: 0;
   left: 0;
+  width: 100%;
   height: 2px;
+  transform-origin: left;
   background: #111827;
   z-index: 99999;
-  transition: width 140ms ease-out, opacity 140ms ease-out;
   box-shadow: 0 2px 4px rgba(17, 24, 39, 0.2);
+  pointer-events: none;
+  animation: route-progress 370ms ease-out both;
+}
+@keyframes route-progress {
+  0% { transform: scaleX(0.2); opacity: 1; }
+  60% { transform: scaleX(0.85); opacity: 1; }
+  80% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
 }
 
 /* Page transition overlay */
@@ -282,4 +289,37 @@ html {
   .xs\:items-center {
     align-items: center;
   }
+}
+
+/* Menu that slides in from the right */
+.menu-panel[open] {
+  animation: slideIn 220ms ease-out;
+}
+.menu-panel::backdrop {
+  background: rgb(0 0 0 / 0.5);
+  animation: fadeIn 220ms ease-out;
+}
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.logo-loop-track { animation: logo-loop 60s linear infinite; }
+.logo-loop:hover .logo-loop-track { animation-play-state: paused; }
+@keyframes logo-loop { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .logo-loop-track { animation: none; width: auto; flex-wrap: wrap; justify-content: center; row-gap: 1.5rem; }
+  .logo-loop-track > [aria-hidden] { display: none; }
 }

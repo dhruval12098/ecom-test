@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { FaLeaf, FaTruck, FaTags } from 'react-icons/fa';
 
 const advantages = [
@@ -55,11 +56,13 @@ const ShopAdvantages = () => {
         </div>
 
         <div className="flex-1 p-[10px] pr-[10px] pt-[10px] pb-[10px]">
-          <div className="rounded-2xl w-full overflow-hidden bg-gray-100 aspect-[4/3] sm:aspect-auto sm:min-h-[300px]">
-            <img
-              src="/brands/discover.JPEG"
+          <div className="rounded-2xl w-full overflow-hidden bg-gray-100 relative aspect-[4/3] sm:aspect-auto sm:min-h-[300px] lg:h-full">
+            <Image
+              fill
+              sizes="(min-width: 1024px) 45vw, 90vw"
+              src="/brands/discover.webp"
               alt="Indian grocery store and fresh products"
-              className="w-full h-full object-cover"
+              className="object-cover"
             />
           </div>
         </div>

@@ -1,0 +1,220 @@
+"use client";
+
+import { AlertCircle, CheckCircle, CreditCard, FileText, MapPin, Package } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
+import PriceLines, { TotalLine } from "@/components/cart/PriceLines";
+import ProductImage from "@/components/common/ProductImage";
+import { addressLine, type CheckoutForm, scheduleLines, type ShopSettings } from "@/lib/checkout";
+import { formatCurrency } from "@/lib/currency";
+import { paymentLabel } from "@/lib/orders";
+import type { Quote, ShownLine } from "@/lib/quote";
+import { pickupPlace, Problem, Schedule, StepButtons, StepCard } from "./parts";
+
+export interface CouponProps {
+  applied: string | null;
+  error: string;
+  isBusy: boolean;
+  onApply: (code: string) => void;
+  onRemove: () => void;
+}
+
+function CouponField({ applied, error, isBusy, onApply, onRemove }: CouponProps) {
+  const id = useId();
+  const [code, setCode] = useState(applied ?? "");
+  const button = "px-3 py-2 text-xs font-semibold rounded-lg disabled:opacity-60";
+  return (
+    <div>
+      <div className="flex items-center gap-2">
+        <input
+          id={id}
+          aria-label="Coupon code"
+          aria-describedby={`${id}-answer`}
+          value={code}
+          disabled={Boolean(applied)}
+          maxLength={40}
+          onChange={(event) => setCode(event.target.value)}
+          // Enter applies the coupon instead of going to the next step.
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            onApply(code);
+          }}
+          placeholder="Coupon code"
+          className="min-w-0 flex-1 px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-[#266000] disabled:bg-gray-100"
+        />
+        {applied ? (
+          <button
+            type="button"
+            onClick={() => {
+              setCode("");
+              onRemove();
+            }}
+            className={`${button} text-gray-700 border border-gray-300 hover:bg-gray-50`}
+          >
+            Remove
+          </button>
+        ) : (
+          <button type="button" onClick={() => onApply(code)} disabled={isBusy} className={`${button} text-white bg-black`}>
+            {isBusy ? "Applying..." : "Apply"}
+          </button>
+        )}
+      </div>
+      <p id={`${id}-answer`} role="status" className={`text-xs ${error ? "mt-2 text-red-700" : applied ? "mt-2 text-green-800" : ""}`}>
+        {error || (applied && `Applied: ${applied}`)}
+      </p>
+    </div>
+  );
+}
+
+const Block = ({ icon: Icon, title, onEdit, editLabel, children }: { icon: typeof MapPin; title: string; onEdit: () => void; editLabel: string; children: ReactNode }) => (
+  <section className="mb-6 bg-gray-50 border border-gray-200 shadow-sm rounded-xl p-4 md:p-6 lg:p-4">
+    <div className="flex items-center justify-between mb-3">
+      <h3 className="font-bold text-gray-900 flex items-center gap-2">
+        <Icon className="h-4 w-4 text-[#266000]" aria-hidden />
+        {title}
+      </h3>
+      <button type="button" onClick={onEdit} aria-label={editLabel} className="text-[#266000] text-sm font-semibold hover:underline">Edit</button>
+    </div>
+    {children}
+  </section>
+);
+
+export function ReviewStep({ items, form, settings, isPickup, paymentMethod, isMobile, blocker, isBusy, onEditAddress, onEditPayment, onBack }: {
+  items: ShownLine[];
+  form: CheckoutForm;
+  settings: ShopSettings;
+  isPickup: boolean;
+  paymentMethod: string;
+  isMobile: boolean;
+  blocker: string | null;
+  isBusy: boolean;
+  onEditAddress: () => void;
+  onEditPayment: () => void;
+  onBack: () => void;
+}) {
+  const shown = items.filter((item) => item.available);
+  const leftOut = items.filter((item) => !item.available);
+  const cell = "px-3 py-3 align-top";
+  return (
+    <StepCard icon={CheckCircle} title="Review Your Order">
+      <section className="mb-6">
+        <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
+          <Package className="h-4 w-4 text-[#266000]" aria-hidden />
+          Order Items ({shown.length})
+        </h3>
+        <table className="w-full text-sm rounded-xl shadow-sm overflow-hidden">
+          <thead className="bg-gray-50 text-gray-700">
+            <tr>
+              <th scope="col" className={`${cell} text-left font-semibold`}>Item</th>
+              <th scope="col" className={`${cell} text-center font-semibold w-16`}>Qty</th>
+              <th scope="col" className={`${cell} text-right font-semibold hidden md:table-cell w-24`}>Unit</th>
+              <th scope="col" className={`${cell} text-right font-semibold w-28`}>Total</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-200">
+            {shown.map((item) => (
+              <tr key={`${item.line.isSpecial}:${item.line.id}:${item.line.variantId ?? ""}`}>
+                <td className={cell}>
+                  <div className="flex items-start gap-3">
+                    <div className="hidden sm:block w-12 h-12 rounded-lg overflow-hidden border border-gray-200 shrink-0">
+                      <ProductImage src={item.imageUrl} alt="" sizes="64px" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-gray-900 break-words">{item.name}</div>
+                      {item.choice && <div className="text-xs text-gray-600 mt-0.5">{item.choice}</div>}
+                    </div>
+                  </div>
+                </td>
+                <td className={`${cell} text-center font-semibold text-gray-900`}>{item.line.quantity}</td>
+                <td className={`${cell} text-right text-gray-900 hidden md:table-cell`}>{formatCurrency(item.price)}</td>
+                <td className={`${cell} text-right font-semibold text-gray-900 whitespace-nowrap`}>
+                  {item.oldPrice && <s className="block text-gray-500 text-xs font-normal">{formatCurrency(item.oldPrice * item.line.quantity)}</s>}
+                  {formatCurrency(item.price * item.line.quantity)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {leftOut.length > 0 && (
+          <p className="mt-3 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+            Not available and left out of this order: {leftOut.map((item) => item.name).join(", ")}
+          </p>
+        )}
+      </section>
+
+      <Block
+        icon={MapPin}
+        title={isPickup ? "Pickup Location" : "Delivery Address"}
+        editLabel={isPickup ? "Edit pickup details" : "Edit delivery address"}
+        onEdit={onEditAddress}
+      >
+        <div className="text-gray-700 text-sm leading-relaxed break-words">
+          <p className="font-semibold text-gray-900">
+            {[`${form.firstName} ${form.lastName}`.trim(), form.hasBusiness && form.company].filter(Boolean).join(", ")}
+          </p>
+          <p>{isPickup ? pickupPlace(settings) : addressLine(form)}</p>
+          <p className="mt-2">{form.email} • {form.phone}</p>
+          {form.hasBusiness && form.vatNumber && <p>VAT: {form.vatNumber}</p>}
+          {form.deliveryNotes.trim() && <p className="mt-2 whitespace-pre-wrap">Instructions: {form.deliveryNotes}</p>}
+        </div>
+      </Block>
+      {!isPickup && <Schedule lines={scheduleLines(settings)} />}
+      <Block icon={CreditCard} title="Payment Method" editLabel="Edit payment method" onEdit={onEditPayment}>
+        <p className="text-gray-700 font-semibold text-sm">{paymentLabel(paymentMethod)}</p>
+      </Block>
+
+      <div className="mb-6 bg-yellow-50 border border-yellow-300 rounded-xl p-4 flex gap-3 text-sm text-yellow-900">
+        <AlertCircle className="h-5 w-5 text-yellow-700 shrink-0 mt-0.5" aria-hidden />
+        <div>
+          <p className="font-semibold mb-1">Please review your order carefully</p>
+          <p>Once placed, some details cannot be changed. Make sure your {isPickup ? "pickup details" : "delivery address"} and contact information are correct.</p>
+        </div>
+      </div>
+
+      <StepButtons back={isPickup ? "Back to Pickup" : "Back to Delivery"} onBack={onBack} next={isMobile ? "Continue to Summary" : "Continue to Payment"} disabled={isBusy} />
+      {blocker && <Problem title="This order cannot be placed yet">{blocker}</Problem>}
+    </StepCard>
+  );
+}
+
+const Charges = ({ quote, coupon }: { quote: Quote; coupon: CouponProps }) => (
+  <div className="space-y-3">
+    <CouponField {...coupon} />
+    <PriceLines quote={quote} />
+    <TotalLine quote={quote} />
+  </div>
+);
+
+/** The extra step on a phone, where there is no room for the summary next to the order. */
+export const SummaryStep = ({ quote, coupon, count, isBusy, onBack }: { quote: Quote; coupon: CouponProps; count: number; isBusy: boolean; onBack: () => void }) => (
+  <StepCard icon={FileText} title="Order Summary">
+    <div className="mb-6 border border-gray-200 shadow-sm rounded-xl p-4">
+      <div className="mb-4 flex items-center justify-between text-sm text-gray-700">
+        <span>Items: <strong className="text-gray-900">{count}</strong></span>
+        <button type="button" onClick={onBack} className="text-[#266000] font-semibold hover:underline">Edit Order</button>
+      </div>
+      <Charges quote={quote} coupon={coupon} />
+    </div>
+    <StepButtons back="Back to Review" onBack={onBack} next="Continue to Payment" disabled={isBusy} />
+  </StepCard>
+);
+
+export const SummarySide = ({ quote, coupon, count }: { quote: Quote; coupon: CouponProps; count: number }) => (
+  <aside aria-label="Order summary" className="lg:col-span-1 hidden lg:block">
+    <div className="bg-white border border-gray-200 shadow-sm rounded-2xl p-5 sticky top-24">
+      <h2 className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
+        <Package className="h-5 w-5 text-[#266000]" aria-hidden />
+        Order Summary
+      </h2>
+      <p className="text-xs text-gray-600 mb-3">Items: <strong className="text-gray-900">{count}</strong></p>
+      <Charges quote={quote} coupon={coupon} />
+      <ul className="space-y-2.5 pt-4 mt-4 border-t border-gray-300 text-xs text-gray-700">
+        <li>🔒 Secure SSL encrypted checkout</li>
+        <li>🚚 Free delivery available from €25 depending on location</li>
+        <li>⚡ Same-day delivery (order before 10 AM, selected areas)</li>
+        <li>🇧🇪 Delivery across Belgium</li>
+        <li>✅ Quality & freshness guaranteed</li>
+      </ul>
+    </div>
+  </aside>
+);
