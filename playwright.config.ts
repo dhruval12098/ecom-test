@@ -12,7 +12,7 @@ export default defineConfig({
   expect: { timeout: 8_000 },
   retries: CI ? 1 : 0,
   forbidOnly: Boolean(CI),
-  reporter: [['list'], ['html', { open: 'never', outputFolder: 'test-report' }]],
+  reporter: [['list'], ...(CI ? [['github'] as const] : []), ['html', { open: 'never', outputFolder: 'test-report' }]],
   outputDir: './test-results',
   use: {
     baseURL: app,
