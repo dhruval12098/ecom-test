@@ -22,7 +22,7 @@ function SlidePicture({ slide, alt, isFirst }: { slide: HeroSlide; alt: string; 
   const { mobileImageUrl } = slide;
   return (
     <picture key={String(isOriginal)}>
-      {mobileImageUrl && <source media="(max-width: 639px)" srcSet={fit(mobileImageUrl)?.srcSet ?? mobileImageUrl} sizes="98vw" />}
+      {mobileImageUrl && <source media="(max-width: 639px), (max-width: 1100px) and (orientation: portrait)" srcSet={fit(mobileImageUrl)?.srcSet ?? mobileImageUrl} sizes="98vw" />}
       <img
         {...(fit(slide.imageUrl) ?? { src: slide.imageUrl })}
         alt={alt}

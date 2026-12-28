@@ -158,6 +158,10 @@ const Footer = ({ settings }: { settings: Settings }) => {
           <p className="text-black text-sm font-medium">
             Copyright © {new Date().getFullYear()} Tulsi. All Rights Reserved.
           </p>
+          <p className="mt-1 text-xs text-gray-600">
+            Some product photos: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener noreferrer" className="underline">Open Food Facts</a> contributors (cropped),{' '}
+            <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer" className="underline">CC BY-SA 3.0</a>
+          </p>
         </div>
       </div>
     </footer>
