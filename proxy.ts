@@ -1,6 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PREVIEW_COOKIE } from "@/lib/preview";
 
-const SETTINGS_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001"}/api/settings`;
+const API = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
+const SETTINGS_URL = `${API}/api/settings`;
 // Every page asks this, so the answer is kept for a moment instead of asking the backend each time.
 const KEEP_MS = 15_000;
 const WAIT_MS = 3_000;
@@ -21,12 +23,35 @@ const isShopClosed = async () => {
   return known.isClosed;
 };
 
+const MOST_PASSES = 200;
+const passes = new Map<string, { isValid: boolean; until: number }>();
+
+/** The owner opened a private link in this browser. When this cannot be checked, the shop stays closed. */
+const mayPreview = async (pass = "") => {
+  if (!/^[\w-]{43}$/.test(pass)) return false;
+  const seen = passes.get(pass);
+  if (seen && Date.now() < seen.until) return seen.isValid;
+  try {
+    const response = await fetch(`${API}/api/preview-links/check`, {
+      headers: { "X-Preview-Pass": pass }, cache: "no-store", signal: AbortSignal.timeout(WAIT_MS)
+    });
+    if (!response.ok) return false;
+    const isValid = (await response.json())?.data?.isValid === true;
+    if (passes.size >= MOST_PASSES) passes.clear();
+    passes.set(pass, { isValid, until: Date.now() + KEEP_MS });
+    return isValid;
+  } catch {
+    return false;
+  }
+};
+
 export async function proxy(request: NextRequest) {
-  if (await isShopClosed()) return NextResponse.redirect(new URL("/maintenance", request.url));
+  const isOpen = !(await isShopClosed()) || (await mayPreview(request.cookies.get(PREVIEW_COOKIE)?.value));
+  if (!isOpen) return NextResponse.redirect(new URL("/maintenance", request.url));
   return NextResponse.next();
 }
 
 export const config = {
-  // Pages only: no files (anything with a dot), and not the maintenance page itself.
-  matcher: ["/((?!_next/|api/|maintenance$|.*\\..*).*)"]
+  // Pages only: no files (anything with a dot), and not the maintenance page or the page that opens a private link.
+  matcher: ["/((?!_next/|api/|maintenance$|preview$|.*\\..*).*)"]
 };

@@ -1,4 +1,4 @@
-import { expect, practice, test, toast } from './helpers';
+import { BACKEND, expect, practice, test, toast } from './helpers';
 
 test.beforeAll(practice.reset);
 
@@ -133,6 +133,48 @@ test('maintenance mode closes the shop and opens it again', async ({ page }) => 
     }).toPass({ timeout: 45_000 });
     await expect(page.getByText('Back at noon')).toBeVisible();
   } finally {
+    await practice.sql('update store_settings set maintenance_enabled = false');
+  }
+  await expect(async () => {
+    await page.goto('/food/rice');
+    await expect(page).toHaveURL(/food\/rice/, { timeout: 1_000 });
+  }).toPass({ timeout: 45_000 });
+});
+
+test('a private link shows the closed shop to one browser only', async ({ page, browser }) => {
+  // Closing and opening the shop each take up to 15 seconds to reach the pages.
+  test.setTimeout(150_000);
+  const api = (path: string, options: { method: string; token?: string; body?: object }) => fetch(`${BACKEND}/api/${path}`, {
+    method: options.method, body: options.body && JSON.stringify(options.body),
+    headers: { 'Content-Type': 'application/json', ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}) }
+  }).then((response) => response.json());
+  const { token } = (await api('admin-auth/login', { method: 'POST', body: { email: 'owner@shop.test', password: 'Practice-12345' } })).data;
+  const { link } = (await api('preview-links', { method: 'POST', token, body: {} })).data;
+  const isClosed = (visitor: typeof page) => expect(async () => {
+    await visitor.goto('/food/rice');
+    await expect(visitor).toHaveURL(/maintenance/, { timeout: 1_000 });
+  }).toPass({ timeout: 45_000 });
+  await practice.sql('update store_settings set maintenance_enabled = true');
+  const other = await browser.newContext({ baseURL: new URL(link).origin });
+  try {
+    await isClosed(page);
+    await page.goto(link);
+    await expect(page).toHaveURL(new URL('/', link).href);
+    await page.goto('/food/rice');
+    await expect(page).toHaveURL(/food\/rice/);
+    const [cookie] = (await page.context().cookies()).filter(({ name }) => name === 'shop-preview');
+    expect(cookie).toMatchObject({ httpOnly: true, secure: true });
+
+    // Somebody else gets the same link.
+    const stranger = await other.newPage();
+    await stranger.goto(link);
+    await expect(stranger.getByRole('status').filter({ hasText: 'already used' })).toBeVisible();
+    await isClosed(stranger);
+
+    await api('preview-links', { method: 'DELETE', token });
+    await isClosed(page);
+  } finally {
+    await other.close();
     await practice.sql('update store_settings set maintenance_enabled = false');
   }
   await expect(async () => {

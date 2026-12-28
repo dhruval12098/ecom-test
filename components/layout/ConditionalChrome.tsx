@@ -12,7 +12,7 @@ export default function ConditionalChrome({
   menu: ShopMenu;
 }) {
   const pathname = usePathname();
-  if (pathname === "/maintenance") {
+  if (pathname === "/maintenance" || pathname === "/preview") {
     return <>{children}</>;
   }
   return <SiteChrome menu={menu}>{children}</SiteChrome>;
