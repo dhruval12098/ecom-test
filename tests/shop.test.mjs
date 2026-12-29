@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addLine, addLines, fromOrderItem, isSameLine, lineUrl, mostOf, readCart } from '../lib/cart.ts';
 import { checkDelivery, checkPersonal, EMPTY_FORM, fromAddress, fromProfile, scheduleLines, toOrderDetails } from '../lib/checkout.ts';
+import { arrange, rangesOf, relatedTo } from '../lib/catalog.ts';
 import { countdown, mealWindow, pickupText, readMinutes } from '../lib/meal-window.ts';
 import { parseConsent } from '../lib/consent-script.ts';
 import { orderOutcome, statusLabel } from '../lib/orders.ts';
@@ -136,4 +137,22 @@ test('cookie choice: kept half a year, asked again when damaged or old', () => {
   assert.deepEqual(parseConsent(saved, 1000), { external: true });
   assert.equal(parseConsent(saved, 181 * 86_400_000), null);
   for (const text of [null, 'x', '{}', '{"version":0,"at":0}']) assert.equal(parseConsent(text, 1), null);
+});
+
+test('lists: sort, price, stock; and products from the same shelf first', () => {
+  const make = (id, name, price, more = {}) => ({ id, name, price, inStock: true, variants: [], ...more });
+  const list = [make(1, 'Rice', 10), make(2, 'Dal', 2), make(3, 'Tea', 1, { inStock: false }), make(4, 'Atta', 9, { variants: [{ id: 7, price: 4, stockQuantity: 3 }] })];
+  const ids = (choice) => arrange(list, { sort: '', price: '', onlyInStock: false, ...choice }).map(({ id }) => id);
+  assert.deepEqual(ids({}), [1, 2, 3, 4]);
+  assert.deepEqual(ids({ sort: 'price-up' }), [3, 2, 4, 1]);
+  assert.deepEqual(ids({ sort: 'price-down' }), [1, 4, 2, 3]);
+  assert.deepEqual(ids({ sort: 'name' }), [4, 2, 1, 3]);
+  assert.deepEqual(ids({ onlyInStock: true }), [1, 2, 4]);
+  assert.deepEqual(ids({ price: '2-5' }), [2, 4]);
+  assert.deepEqual(ids({ price: 'nonsense', sort: 'nonsense' }), [1, 2, 3, 4]);
+  assert.deepEqual(list.map(({ id }) => id), [1, 2, 3, 4]);
+  assert.deepEqual(rangesOf(list).map(({ value }) => value), ['0-2', '2-5', '10-']);
+  const shelf = { slug: 'b', products: [list[3], list[2]] };
+  const category = { subcategories: [{ slug: 'a', products: [list[0], list[1]] }, shelf] };
+  assert.deepEqual(relatedTo(list[3], category, shelf).map(({ id }) => id), [1, 2]);
 });

@@ -22,6 +22,32 @@ test('product: another choice has another price; more than the stock is refused'
   await expect(page.getByText('€5.00').first()).toBeVisible();
 });
 
+test('category: sort and filter, and "back" from a product keeps the choice', async ({ page }) => {
+  await page.goto('/food');
+  const names = () => page.getByRole('main').getByRole('article').getByRole('heading').allInnerTexts();
+  const all = await names();
+  expect(all.length).toBeGreaterThan(2);
+  await page.getByLabel('Sort by').selectOption('name');
+  await expect(page).toHaveURL(/\/food\?sort=name$/);
+  const sorted = await names();
+  expect(sorted).toEqual([...all].sort((a, b) => a.localeCompare(b)));
+  await page.getByLabel('Price').selectOption({ index: 1 });
+  await expect.poll(async () => (await names()).length).toBeLessThan(all.length);
+  const filtered = await names();
+  await page.getByRole('main').getByRole('article').getByRole('link').first().click();
+  await expect(page.getByRole('button', { name: 'Buy Now' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByLabel('Sort by')).toHaveValue('name');
+  await expect.poll(names).toEqual(filtered);
+});
+
+test('product: others from the same shelf are shown, not the product itself', async ({ page }) => {
+  await page.goto('/food/rice/rice');
+  const others = page.getByRole('region', { name: 'You may also like' });
+  await expect(others.getByRole('article').first()).toBeVisible();
+  await expect(others.getByRole('link', { name: /^Rice/ })).toHaveCount(0);
+});
+
 test('search: suggestions, result page, nothing found', async ({ page }) => {
   await page.goto('/');
   const field = page.getByRole('searchbox').or(page.getByPlaceholder(/Search/)).filter({ visible: true }).first();

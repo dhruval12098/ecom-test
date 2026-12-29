@@ -12,7 +12,7 @@ export interface Crumb {
 export default function Breadcrumb({ crumbs }: { crumbs: Crumb[] }) {
   const all = [{ name: "Home", href: "/" }, ...crumbs];
   return (
-    <nav aria-label="Breadcrumb" className="bg-white pt-6">
+    <nav aria-label="Breadcrumb" className="bg-white">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={toJsonLd({
@@ -26,7 +26,7 @@ export default function Breadcrumb({ crumbs }: { crumbs: Crumb[] }) {
           }))
         })}
       />
-      <div className="max-w-7xl mx-auto px-4 py-4 border-b border-gray-300">
+      <div className="max-w-7xl mx-auto px-4 py-3 border-b border-gray-200">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-600">
           <Link href="/" aria-label="Home" className="hover:text-green-700">
             <Home size={16} aria-hidden />

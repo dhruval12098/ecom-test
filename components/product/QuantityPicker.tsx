@@ -13,7 +13,7 @@ type Props = {
   limit: number | null;
 };
 const field = "h-10 rounded-lg border border-gray-400 bg-white px-3 text-sm";
-const step = "w-10 h-10 flex items-center justify-center hover:bg-gray-200 rounded-lg transition-colors text-lg font-bold disabled:opacity-40";
+const step = "w-11 h-11 flex items-center justify-center hover:bg-gray-100 rounded-xl transition-colors text-lg font-bold disabled:opacity-40";
 
 export default function QuantityPicker({ quantity, onChange, most, reason, limit }: Props) {
   const [isBulk, setIsBulk] = useState(false);
@@ -72,7 +72,7 @@ export default function QuantityPicker({ quantity, onChange, most, reason, limit
           {!quantity && <p role="status" className="mt-2 text-xs text-red-700">Bulk quantity must be between 1 and {most}.</p>}
         </>
       ) : (
-        <div className="inline-flex items-center bg-gray-100 rounded-lg">
+        <div className="inline-flex items-center rounded-xl border border-gray-300 bg-white">
           <button type="button" aria-label="Less" disabled={quantity <= 1} onClick={() => onChange(quantity - 1)} className={step}>-</button>
           <span aria-live="polite" className="w-12 text-center font-semibold text-base">{quantity}</span>
           <button type="button" aria-label="More" onClick={more} className={step}>+</button>

@@ -1,9 +1,10 @@
 "use client";
 
-import { AlertCircle, CheckCircle, CreditCard, FileText, MapPin, Package } from "lucide-react";
+import { AlertCircle, CheckCircle, ChevronDown, Clock, CreditCard, FileText, Lock, MapPin, Package, Truck } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import PriceLines, { TotalLine } from "@/components/cart/PriceLines";
 import ProductImage from "@/components/common/ProductImage";
+import { card, plainButton, textLink } from "@/components/ui/styles";
 import { addressLine, type CheckoutForm, scheduleLines, type ShopSettings } from "@/lib/checkout";
 import { formatCurrency } from "@/lib/currency";
 import { paymentLabel } from "@/lib/orders";
@@ -21,7 +22,7 @@ export interface CouponProps {
 function CouponField({ applied, error, isBusy, onApply, onRemove }: CouponProps) {
   const id = useId();
   const [code, setCode] = useState(applied ?? "");
-  const button = "px-3 py-2 text-xs font-semibold rounded-lg disabled:opacity-60";
+  const button = `${plainButton} px-4`;
   return (
     <div>
       <div className="flex items-center gap-2">
@@ -40,7 +41,7 @@ function CouponField({ applied, error, isBusy, onApply, onRemove }: CouponProps)
             onApply(code);
           }}
           placeholder="Coupon code"
-          className="min-w-0 flex-1 px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-[#266000] disabled:bg-gray-100"
+          className="min-w-0 flex-1 rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#266000] disabled:bg-gray-100"
         />
         {applied ? (
           <button
@@ -49,12 +50,12 @@ function CouponField({ applied, error, isBusy, onApply, onRemove }: CouponProps)
               setCode("");
               onRemove();
             }}
-            className={`${button} text-gray-700 border border-gray-300 hover:bg-gray-50`}
+            className={button}
           >
             Remove
           </button>
         ) : (
-          <button type="button" onClick={() => onApply(code)} disabled={isBusy} className={`${button} text-white bg-black`}>
+          <button type="button" onClick={() => onApply(code)} disabled={isBusy} className={button}>
             {isBusy ? "Applying..." : "Apply"}
           </button>
         )}
@@ -67,13 +68,13 @@ function CouponField({ applied, error, isBusy, onApply, onRemove }: CouponProps)
 }
 
 const Block = ({ icon: Icon, title, onEdit, editLabel, children }: { icon: typeof MapPin; title: string; onEdit: () => void; editLabel: string; children: ReactNode }) => (
-  <section className="mb-6 bg-gray-50 border border-gray-200 shadow-sm rounded-xl p-4 md:p-6 lg:p-4">
+  <section className="mb-6 rounded-xl border border-gray-200 p-4">
     <div className="flex items-center justify-between mb-3">
       <h3 className="font-bold text-gray-900 flex items-center gap-2">
         <Icon className="h-4 w-4 text-[#266000]" aria-hidden />
         {title}
       </h3>
-      <button type="button" onClick={onEdit} aria-label={editLabel} className="text-[#266000] text-sm font-semibold hover:underline">Edit</button>
+      <button type="button" onClick={onEdit} aria-label={editLabel} className={`${textLink} text-sm`}>Edit</button>
     </div>
     {children}
   </section>
@@ -102,7 +103,7 @@ export function ReviewStep({ items, form, settings, isPickup, paymentMethod, isM
           <Package className="h-4 w-4 text-[#266000]" aria-hidden />
           Order Items ({shown.length})
         </h3>
-        <table className="w-full text-sm rounded-xl shadow-sm overflow-hidden">
+        <table className="w-full text-sm rounded-xl overflow-hidden">
           <thead className="bg-gray-50 text-gray-700">
             <tr>
               <th scope="col" className={`${cell} text-left font-semibold`}>Item</th>
@@ -188,10 +189,10 @@ const Charges = ({ quote, coupon }: { quote: Quote; coupon: CouponProps }) => (
 /** The extra step on a phone, where there is no room for the summary next to the order. */
 export const SummaryStep = ({ quote, coupon, count, isBusy, onBack }: { quote: Quote; coupon: CouponProps; count: number; isBusy: boolean; onBack: () => void }) => (
   <StepCard icon={FileText} title="Order Summary">
-    <div className="mb-6 border border-gray-200 shadow-sm rounded-xl p-4">
+    <div className="mb-6">
       <div className="mb-4 flex items-center justify-between text-sm text-gray-700">
         <span>Items: <strong className="text-gray-900">{count}</strong></span>
-        <button type="button" onClick={onBack} className="text-[#266000] font-semibold hover:underline">Edit Order</button>
+        <button type="button" onClick={onBack} className={textLink}>Edit Order</button>
       </div>
       <Charges quote={quote} coupon={coupon} />
     </div>
@@ -199,22 +200,83 @@ export const SummaryStep = ({ quote, coupon, count, isBusy, onBack }: { quote: Q
   </StepCard>
 );
 
-export const SummarySide = ({ quote, coupon, count }: { quote: Quote; coupon: CouponProps; count: number }) => (
-  <aside aria-label="Order summary" className="lg:col-span-1 hidden lg:block">
-    <div className="bg-white border border-gray-200 shadow-sm rounded-2xl p-5 sticky top-24">
-      <h2 className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
-        <Package className="h-5 w-5 text-[#266000]" aria-hidden />
-        Order Summary
-      </h2>
-      <p className="text-xs text-gray-600 mb-3">Items: <strong className="text-gray-900">{count}</strong></p>
-      <Charges quote={quote} coupon={coupon} />
-      <ul className="space-y-2.5 pt-4 mt-4 border-t border-gray-300 text-xs text-gray-700">
-        <li>🔒 Secure SSL encrypted checkout</li>
-        <li>🚚 Free delivery available from €25 depending on location</li>
-        <li>⚡ Same-day delivery (order before 10 AM, selected areas)</li>
-        <li>🇧🇪 Delivery across Belgium</li>
-        <li>✅ Quality & freshness guaranteed</li>
-      </ul>
+const ItemList = ({ items }: { items: ShownLine[] }) => (
+  <ul className="max-h-80 space-y-3 overflow-y-auto">
+    {items.map((item) => (
+      <li key={`${item.line.isSpecial}:${item.line.id}:${item.line.variantId ?? ""}`} className="flex items-center gap-3 text-sm">
+        <span className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-white">
+          <ProductImage src={item.imageUrl} alt="" sizes="64px" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-2 break-words font-medium text-gray-900">{item.name}</span>
+          <span className="block text-xs text-gray-600">{[item.choice, `Qty ${item.line.quantity}`].filter(Boolean).join(" · ")}</span>
+        </span>
+        <span className="font-semibold text-gray-900">{formatCurrency(item.price * item.line.quantity)}</span>
+      </li>
+    ))}
+  </ul>
+);
+
+const PROMISES = [
+  { icon: Lock, text: "Secure SSL encrypted checkout" },
+  { icon: Truck, text: "Free delivery available from €25 depending on location" },
+  { icon: Clock, text: "Same-day delivery (order before 10 AM, selected areas)" },
+  { icon: MapPin, text: "Delivery across Belgium" },
+  { icon: CheckCircle, text: "Quality & freshness guaranteed" }
+];
+
+/** Next to every step on a computer. */
+export function SummarySide({ quote, items, coupon, showItems, isCurrent, waiting }: {
+  quote: Quote | null;
+  items: ShownLine[];
+  coupon: CouponProps;
+  /** The review step has its own list. */
+  showItems: boolean;
+  /** False while a new total is on its way. */
+  isCurrent: boolean;
+  waiting: ReactNode;
+}) {
+  const shown = items.filter((item) => item.available);
+  const pieces = shown.reduce((sum, item) => sum + item.line.quantity, 0);
+  return (
+    <aside aria-label="Order summary">
+      <div className={`${card} sticky top-24 space-y-5 p-5`}>
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold text-gray-900">Order Summary</h2>
+          <span className="text-sm text-gray-600">{pieces} {pieces === 1 ? "item" : "items"}</span>
+        </div>
+        {showItems && <ItemList items={shown} />}
+        {quote ? (
+          <div aria-busy={!isCurrent} className={`border-t border-gray-200 pt-5 transition-opacity ${isCurrent ? "" : "opacity-60"}`}>
+            <Charges quote={quote} coupon={coupon} />
+            {!quote.is_pickup && !quote.delivery && <p className="mt-2 text-xs text-gray-600">Shipping is added once your address is filled in.</p>}
+          </div>
+        ) : waiting}
+        <ul className="space-y-2.5 border-t border-gray-200 pt-5 text-xs text-gray-600">
+          {PROMISES.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex items-start gap-2">
+              <Icon className="h-4 w-4 shrink-0 text-[#266000]" aria-hidden />
+              {text}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </aside>
+  );
+}
+
+/** On a phone: one line above the step that opens to show the order. */
+export const SummaryLine = ({ quote, items }: { quote: Quote; items: ShownLine[] }) => (
+  <details className={`${card} group px-4 py-3`}>
+    <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-gray-900">
+      Show your order
+      <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />
+      <span className="ml-auto text-base font-bold">{formatCurrency(quote.totals.total_amount)}</span>
+    </summary>
+    <div className="mt-4 space-y-4 border-t border-gray-200 pt-4">
+      <ItemList items={items.filter((item) => item.available)} />
+      <PriceLines quote={quote} />
+      {!quote.is_pickup && !quote.delivery && <p className="text-xs text-gray-600">Shipping is added once your address is filled in.</p>}
     </div>
-  </aside>
+  </details>
 );

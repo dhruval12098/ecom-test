@@ -5,14 +5,13 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/Dialog";
+import { card, plainButton } from "@/components/ui/styles";
 import ApiService from "@/lib/api";
 import { supabase } from "@/lib/supabaseClient";
 import type { Customer } from "./useCustomer";
 
-const button = "inline-flex items-center justify-center bg-white border border-black text-gray-900 px-5 sm:px-6 py-2 rounded-xl font-bold text-sm sm:text-base hover:border-[#266000] hover:text-[#266000] transition-colors disabled:opacity-70 shrink-0";
-
 const Row = ({ title, text, children }: { title: string; text: string; children: ReactNode }) => (
-  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+  <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
     <div>
       <p className="font-semibold text-gray-900 text-sm sm:text-base">{title}</p>
       <p className="text-xs sm:text-sm text-gray-600">{text}</p>
@@ -21,9 +20,9 @@ const Row = ({ title, text, children }: { title: string; text: string; children:
   </div>
 );
 const Group = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="mb-6 sm:mb-8 pb-6 sm:pb-8 border-b border-gray-200 space-y-4 sm:space-y-5">
-    <h3 className="text-base sm:text-lg font-bold text-gray-900">{title}</h3>
-    {children}
+  <section>
+    <h3 className="mb-3 text-sm font-semibold text-gray-600">{title}</h3>
+    <div className={`${card} divide-y divide-gray-100`}>{children}</div>
   </section>
 );
 
@@ -68,24 +67,24 @@ export default function SettingsTab({ customer, onLogout, onDeleting }: { custom
   };
 
   return (
-    <div className="bg-white border border-black rounded-2xl p-4 sm:p-6 lg:p-8">
-      <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-4 sm:mb-6">Account Settings</h2>
+    <div className="space-y-8">
+      <h2 className="mb-4 text-xl font-bold text-gray-900">Account Settings</h2>
       {customer.last_auth_method && (
-        <p className="mb-6 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-xs sm:text-sm text-gray-700">
+        <p className="text-sm text-gray-600">
           Last sign-in method: <strong className="text-gray-900">{customer.last_auth_method}</strong>
         </p>
       )}
       <Group title="Session">
-        <Row title="Reset Password" text="Get a secure reset link by email"><Link href="/forgot-password" className={button}>Reset Password</Link></Row>
-        <Row title="Log out" text="Sign out from this device"><button type="button" onClick={onLogout} className={button}>Log out</button></Row>
+        <Row title="Reset Password" text="Get a secure reset link by email"><Link href="/forgot-password" className={`${plainButton} shrink-0`}>Reset Password</Link></Row>
+        <Row title="Log out" text="Sign out from this device"><button type="button" onClick={onLogout} className={`${plainButton} shrink-0`}>Log out</button></Row>
       </Group>
       <Group title="Privacy">
         <Row title="Download my data" text="Get a copy of your profile, addresses, orders, reviews and support requests">
-          <button type="button" onClick={() => void download()} disabled={isLoading} className={button}>{isLoading ? "Collecting..." : "Download"}</button>
+          <button type="button" onClick={() => void download()} disabled={isLoading} className={`${plainButton} shrink-0`}>{isLoading ? "Collecting..." : "Download"}</button>
         </Row>
       </Group>
       <section>
-        <h3 className="text-base sm:text-lg font-bold text-red-700 mb-3 sm:mb-4">Danger Zone</h3>
+        <h3 className="mb-3 text-sm font-semibold text-red-700">Danger Zone</h3>
         <div className="bg-red-50 border border-red-200 rounded-2xl p-4 sm:p-6">
           <Row title="Delete Account" text="Permanently delete your account and personal data">
             <button type="button" onClick={() => setIsAsking(true)} className="bg-white border border-red-700 text-red-700 px-5 sm:px-6 py-2 rounded-xl font-bold text-sm sm:text-base hover:bg-red-700 hover:text-white transition-colors shrink-0">

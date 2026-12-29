@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import ProductCard from "@/components/common/ProductCard";
+import ProductGrid from "@/components/catalog/ProductGrid";
+import { mainButton } from "@/components/ui/styles";
 import ApiService from "@/lib/api";
 import { allProducts, searchProducts } from "@/lib/catalog";
 
@@ -18,8 +19,8 @@ export default async function SearchPage(props: Props) {
 
   return (
     <main className="min-h-screen bg-gray-50 fade-in">
-      <div className="max-w-7xl mx-auto px-6 py-10">
-        <h1 className="text-3xl font-bold text-gray-900 break-words">{query ? <>Search results for &quot;{query}&quot;</> : "Search products"}</h1>
+      <div className="mx-auto max-w-7xl px-4 py-8">
+        <h1 className="break-words text-2xl font-bold text-gray-900 md:text-3xl">{query ? <>Search results for &quot;{query}&quot;</> : "Search products"}</h1>
         <form action="/search" role="search" className="mt-4 flex max-w-xl gap-2">
           <input
             key={query}
@@ -28,15 +29,11 @@ export default async function SearchPage(props: Props) {
             aria-label="Search products"
             defaultValue={query}
             placeholder="Search for products"
-            className="min-w-0 flex-1 rounded-lg border border-gray-400 bg-white px-4 py-2 text-gray-900"
+            className="min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-gray-900"
           />
-          <button type="submit" className="rounded-lg bg-[#266000] px-5 py-2 font-semibold text-white hover:bg-[#1f4f00]">Search</button>
+          <button type="submit" className={mainButton}>Search</button>
         </form>
-        {query && <p className="text-gray-600 mt-4">{results.length} results</p>}
-        {query && !results.length && <p className="mt-8 text-gray-600">No products found.</p>}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mt-8">
-          {results.map((product) => <ProductCard key={product.id} product={product} />)}
-        </div>
+        {query && <div className="mt-6"><ProductGrid products={results} /></div>}
       </div>
     </main>
   );

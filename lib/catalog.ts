@@ -125,6 +125,52 @@ export const toListed = (raw: Data, category: string, subcategory: string, plans
 export const mainVariant = (product: Product): Variant | null =>
   product.variants.find((variant) => Number(variant.id) === Number(product.mainVariantId)) ?? product.variants[0] ?? null;
 
+/** The price a card shows. */
+export const shownPrice = (product: Product) => mainVariant(product)?.price ?? product.price;
+
+/** Whether the choice on the card can be bought. */
+export const isAvailable = (product: Product) => {
+  const variant = mainVariant(product);
+  return variant ? (variant.stockQuantity ?? 1) > 0 : product.inStock;
+};
+
+export const SORTS = [
+  { value: "", label: "Featured" },
+  { value: "price-up", label: "Price: low to high" },
+  { value: "price-down", label: "Price: high to low" },
+  { value: "name", label: "Name: A to Z" }
+];
+/** From (included) and up to (not included), in euros. */
+export const PRICE_RANGES = [
+  { value: "0-2", label: "Under €2", from: 0, to: 2 },
+  { value: "2-5", label: "€2 to €5", from: 2, to: 5 },
+  { value: "5-10", label: "€5 to €10", from: 5, to: 10 },
+  { value: "10-", label: "€10 and more", from: 10, to: Infinity }
+];
+export interface ListChoice { sort: string; price: string; onlyInStock: boolean }
+
+const isInRange = (product: Product, { from, to }: { from: number; to: number }) => shownPrice(product) >= from && shownPrice(product) < to;
+/** Only the price ranges that have products. */
+export const rangesOf = (products: Product[]) => PRICE_RANGES.filter((range) => products.some((product) => isInRange(product, range)));
+
+/** The products in the order and with the filters the customer chose. Unknown choices change nothing. */
+export const arrange = (products: Product[], { sort, price, onlyInStock }: ListChoice) => {
+  const range = PRICE_RANGES.find(({ value }) => value === price);
+  const list = products.filter((product) => (!onlyInStock || isAvailable(product)) && (!range || isInRange(product, range)));
+  if (sort === "price-up") list.sort((a, b) => shownPrice(a) - shownPrice(b));
+  if (sort === "price-down") list.sort((a, b) => shownPrice(b) - shownPrice(a));
+  if (sort === "name") list.sort((a, b) => a.name.localeCompare(b.name));
+  return list;
+};
+
+/** Other products to show below this one: first from the same shelf, then from the rest of the category. */
+export const relatedTo = (product: Pick<Product, "id">, category: Category, sub?: Subcategory, most = 5) => {
+  const seen = new Set([product.id]);
+  return [...(sub?.products ?? []), ...allProducts([category])]
+    .filter((other) => isAvailable(other) && !seen.has(other.id) && Boolean(seen.add(other.id)))
+    .slice(0, most);
+};
+
 export const productUrl = (product: Pick<Product, "category" | "subcategory" | "slug">) =>
   `/${product.category}/${product.subcategory}/${product.slug}`;
 

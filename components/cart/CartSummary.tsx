@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowLeft, CreditCard, Shield } from "lucide-react";
+import { CreditCard, Shield } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { formatCurrency } from "@/lib/currency";
+import { mainButton, plainButton } from "@/components/ui/styles";
 import type { Quote } from "@/lib/quote";
 import PriceLines, { FreeDeliveryBar, TotalLine } from "./PriceLines";
 
@@ -12,7 +13,7 @@ const Warning = ({ title, children, moreProducts = false }: { title: string; chi
     <p className="text-sm font-semibold text-amber-900">{title}</p>
     <p className="mt-1 text-sm text-amber-900">{children}</p>
     {moreProducts && (
-      <Link href="/" className="mt-3 inline-flex items-center justify-center rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-gray-900">
+      <Link href="/" className={`${plainButton} mt-3`}>
         Add more products
       </Link>
     )}
@@ -36,7 +37,7 @@ function DeliveryCheck({ quote, checked, busy, onCheck }: { quote: Quote; checke
 
   return (
     <form onSubmit={submit} noValidate>
-      <label htmlFor={id} className="block text-xs font-semibold text-gray-900 mb-2">Check delivery & free shipping</label>
+      <label htmlFor={id} className="mb-2 block text-sm font-semibold text-gray-900">Check delivery & free shipping</label>
       <div className="flex items-center gap-2">
         <input
           id={id}
@@ -47,12 +48,12 @@ function DeliveryCheck({ quote, checked, busy, onCheck }: { quote: Quote; checke
           onChange={(event) => setPostalCode(event.target.value)}
           placeholder="Enter postal code"
           aria-describedby={`${id}-answer`}
-          className="w-full rounded-md border border-gray-400 bg-white px-3 py-2 text-sm"
+          className="w-full min-w-0 rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#266000] focus:outline-none focus:ring-1 focus:ring-[#266000]"
         />
         <button
           type="submit"
           disabled={busy}
-          className="whitespace-nowrap rounded-md border border-gray-400 bg-white px-3 py-2 text-xs font-semibold text-gray-800 transition-colors hover:bg-gray-50 disabled:opacity-60"
+          className={plainButton}
         >
           {busy ? "Checking..." : "Check"}
         </button>
@@ -91,19 +92,19 @@ export default function CartSummary({ quote, checked, busy, onCheck }: { quote: 
             : null;
 
   return (
-    <div className="space-y-4">
-      <div className="bg-gray-50 border border-black rounded-xl p-3">
+    <div className="space-y-5">
+      <div>
         {isMixed ? (
           <>
-            <p className="text-xs font-semibold text-gray-900 mb-2">Meals must be ordered separately</p>
-            <p className="text-xs text-gray-700">
+            <p className="mb-1 text-sm font-semibold text-gray-900">Meals must be ordered separately</p>
+            <p className="text-sm text-gray-600">
               Meals are pickup-only and can’t be combined with delivery items. Please remove items from one type and try again.
             </p>
           </>
         ) : isPickup ? (
           <>
-            <p className="text-xs font-semibold text-gray-900 mb-2">Pickup-only order</p>
-            <p className="text-xs text-gray-700">Meals are pickup-only. No delivery validation or shipping fee will be applied.</p>
+            <p className="mb-1 text-sm font-semibold text-gray-900">Pickup-only order</p>
+            <p className="text-sm text-gray-600">Meals are pickup-only. No delivery validation or shipping fee will be applied.</p>
           </>
         ) : (
           <DeliveryCheck quote={quote} checked={checked} busy={busy} onCheck={onCheck} />
@@ -130,37 +131,33 @@ export default function CartSummary({ quote, checked, busy, onCheck }: { quote: 
       )}
 
       {blocked ? (
-        <button type="button" disabled className="w-full bg-gray-200 text-gray-600 py-2.5 px-4 rounded-xl font-semibold text-sm cursor-not-allowed">
+        <button type="button" disabled className="w-full cursor-not-allowed rounded-xl bg-gray-100 px-4 py-3.5 text-sm font-semibold text-gray-600">
           {blocked}
         </button>
       ) : (
         <Link
           href="/checkout"
-          className="w-full bg-yellow-500 hover:bg-yellow-600 text-gray-900 py-2.5 px-4 rounded-xl font-semibold text-sm transition-colors flex items-center justify-center"
+          className={`${mainButton} w-full py-3.5`}
         >
           Proceed to Checkout
         </Link>
       )}
-      <Link
-        href="/"
-        className="w-full bg-white border border-black hover:border-[#266000] text-gray-900 py-2.5 px-4 rounded-xl font-semibold text-sm transition-colors flex items-center justify-center gap-2"
-      >
-        <ArrowLeft className="w-4 h-4" aria-hidden />
+      <Link href="/" className="block text-center text-sm font-semibold text-gray-700 underline-offset-4 hover:text-gray-900 hover:underline">
         Continue Shopping
       </Link>
 
-      <div className="pt-4 border-t border-gray-300">
-        <h3 className="font-bold text-gray-900 mb-3 text-xs md:text-sm">We Accept</h3>
+      <div className="border-t border-gray-200 pt-5">
+        <h3 className="mb-3 text-sm font-semibold text-gray-900">We Accept</h3>
         <ul className="flex flex-wrap gap-2 text-xs font-bold">
           {[["Visa", "text-[#1A1F71]"], ["Mastercard", "text-[#b3001b]"], ["Bancontact", "text-[#005498]"]].map(([name, color]) => (
-            <li key={name} className={`h-8 px-2 bg-white border border-gray-200 rounded-md flex items-center shadow-sm ${color}`}>{name}</li>
+            <li key={name} className={`h-8 px-2 bg-white border border-gray-200 rounded-md flex items-center ${color}`}>{name}</li>
           ))}
-          <li className="h-8 px-2 bg-white border border-gray-200 rounded-md flex items-center gap-1 shadow-sm text-gray-600">
+          <li className="h-8 px-2 bg-white border border-gray-200 rounded-md flex items-center gap-1 text-gray-600">
             <CreditCard className="h-4 w-4" aria-hidden />
             Card
           </li>
         </ul>
-        <p className="mt-3 flex items-center gap-2 text-gray-600 text-xs md:text-sm">
+        <p className="mt-3 flex items-center gap-2 text-xs text-gray-600">
           <Shield className="h-4 w-4 text-[#266000]" aria-hidden />
           Secure checkout powered by SSL encryption
         </p>

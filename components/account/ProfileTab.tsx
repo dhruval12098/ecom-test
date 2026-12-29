@@ -1,76 +1,138 @@
 "use client";
 
+import { MapPin, Package } from "lucide-react";
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useState } from "react";
 import { toast } from "sonner";
+import { inputStyle } from "@/components/checkout/parts";
+import OrderCard from "@/components/orders/OrderCard";
+import Dialog from "@/components/ui/Dialog";
+import { card, mainButton, plainButton, textLink } from "@/components/ui/styles";
 import ApiService from "@/lib/api";
+import type { SavedAddress } from "@/lib/checkout";
+import type { OrderInList } from "@/lib/orders";
 import { formatPhone, isValidPhone, PHONE_HELP } from "@/lib/phone";
-import { Initial } from "./AccountMenu";
+import type { Tab } from "./AccountMenu";
+import AddressLines from "./AddressLines";
+import { OrderActions } from "./OrdersTab";
 import type { Customer } from "./useCustomer";
+import { useMine } from "./useMine";
 
-const input = "w-full bg-white px-3 sm:px-4 py-2.5 sm:py-3 border border-black rounded-xl focus:outline-none focus:border-[#266000] focus:ring-1 focus:ring-[#266000] text-sm disabled:bg-gray-100 disabled:text-gray-700";
-const label = "block text-xs sm:text-sm font-bold text-gray-900 mb-2";
-const main = "bg-yellow-500 hover:bg-yellow-600 text-gray-900 py-2.5 sm:py-3 px-6 sm:px-8 rounded-xl font-bold text-sm sm:text-base transition-colors disabled:opacity-70";
+const label = "mb-2 block text-sm font-semibold text-gray-900";
 
-export default function ProfileTab({ customer, onChange }: { customer: Customer; onChange: (customer: Customer) => void }) {
-  const known = { name: customer.full_name || "", phone: customer.phone ? formatPhone(customer.phone) : "" };
-  const [draft, setDraft] = useState<typeof known | null>(null);
+function EditProfile({ customer, onChange, onClose }: { customer: Customer; onChange: (customer: Customer) => void; onClose: () => void }) {
+  const [name, setName] = useState(customer.full_name || "");
+  const [phone, setPhone] = useState(customer.phone ? formatPhone(customer.phone) : "");
+  const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-  const shown = draft ?? known;
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    if (!shown.name.trim()) return void toast.error("Enter your name");
-    if (!isValidPhone(shown.phone)) return void toast.error("Invalid phone number", { description: PHONE_HELP });
+    if (!name.trim()) return setError("Enter your name");
+    if (!isValidPhone(phone)) return setError(`Invalid phone number. ${PHONE_HELP}`);
     setIsSaving(true);
+    setError("");
     try {
-      onChange(await ApiService.upsertCustomer({ full_name: shown.name.trim(), email: customer.email, phone: formatPhone(shown.phone) }));
-      setDraft(null);
+      onChange(await ApiService.upsertCustomer({ full_name: name.trim(), email: customer.email, phone: formatPhone(phone) }));
       toast.success("Profile updated");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to update profile");
-    } finally {
+      onClose();
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "Failed to update profile");
       setIsSaving(false);
     }
   };
 
   return (
-    <form onSubmit={save} noValidate className="bg-white border border-black rounded-2xl p-4 sm:p-6 lg:p-8">
-      <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-4 sm:mb-6 lg:mb-8">Profile Information</h2>
-      <div className="mb-6 pb-6 border-b border-gray-200">
-        <Initial name={known.name} className="w-20 h-20 sm:w-24 sm:h-24 text-2xl sm:text-3xl" />
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+    <Dialog label="Edit your details" onClose={isSaving ? () => {} : onClose} className="max-w-md">
+      <form onSubmit={save} noValidate className="space-y-4 p-5 sm:p-6">
+        <h2 className="text-lg font-bold">Edit your details</h2>
         <div>
           <label htmlFor="name" className={label}>Full Name</label>
-          <input id="name" value={shown.name} maxLength={120} autoComplete="name" disabled={!draft} onChange={(event) => setDraft({ ...shown, name: event.target.value })} className={input} />
-        </div>
-        <div>
-          <label htmlFor="email" className={label}>Email Address</label>
-          <input id="email" type="email" value={customer.email || ""} disabled aria-describedby="email-note" className={input} />
-          {draft && <p id="email-note" className="mt-1 text-xs text-gray-600">Your email is your login. Contact us to change it.</p>}
+          <input id="name" value={name} maxLength={120} autoComplete="name" onChange={(event) => setName(event.target.value)} className={inputStyle} />
         </div>
         <div>
           <label htmlFor="phone" className={label}>Phone Number</label>
-          <input id="phone" type="tel" value={shown.phone} maxLength={20} autoComplete="tel" disabled={!draft} onChange={(event) => setDraft({ ...shown, phone: event.target.value })} placeholder="+32 4XX XX XX XX" className={input} />
+          <input id="phone" type="tel" value={phone} maxLength={20} autoComplete="tel" onChange={(event) => setPhone(event.target.value)} placeholder="+32 4XX XX XX XX" className={inputStyle} />
         </div>
-        <div>
-          <p className={label}>Password</p>
-          <Link href="/forgot-password" className="inline-block py-2.5 text-[#266000] text-sm font-semibold hover:underline">Change Password</Link>
+        <p className="text-xs text-gray-600">Your email is your login. Contact us to change it.</p>
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        <div className="flex justify-end gap-3 pt-2">
+          <button type="button" onClick={onClose} disabled={isSaving} className={plainButton}>Cancel</button>
+          <button type="submit" disabled={isSaving} className={mainButton}>{isSaving ? "Saving..." : "Save Changes"}</button>
         </div>
-      </div>
-      <div className="mt-6 sm:mt-8 flex justify-end gap-3">
-        {draft ? (
-          <>
-            <button type="button" onClick={() => setDraft(null)} className="bg-white border border-black text-gray-900 py-2.5 sm:py-3 px-6 sm:px-8 rounded-xl font-bold text-sm sm:text-base hover:border-[#266000] hover:text-[#266000]">
-              Cancel
-            </button>
-            <button key="save" type="submit" disabled={isSaving} className={main}>{isSaving ? "Saving..." : "Save Changes"}</button>
-          </>
+      </form>
+    </Dialog>
+  );
+}
+
+const Detail = ({ name, children }: { name: string; children: ReactNode }) => (
+  <div className="min-w-0">
+    <dt className="text-sm text-gray-600">{name}</dt>
+    <dd className="mt-1 break-words font-semibold text-gray-900">{children}</dd>
+  </div>
+);
+
+const Head = ({ title, link, onLink }: { title: string; link?: string; onLink?: () => void }) => (
+  <div className="mb-3 flex items-center justify-between gap-3">
+    <h2 className="text-lg font-bold text-gray-900">{title}</h2>
+    {link && <button type="button" onClick={onLink} className={`${textLink} text-sm`}>{link}</button>}
+  </div>
+);
+
+const Nothing = ({ icon: Icon, children }: { icon: typeof Package; children: ReactNode }) => (
+  <p className={`${card} flex items-center gap-3 p-5 text-sm text-gray-600`}><Icon className="h-5 w-5 shrink-0 text-gray-500" aria-hidden />{children}</p>
+);
+
+/** The first page of the account: who you are, your last order and where it is delivered. */
+export default function ProfileTab({ customer, userId, onChange, onTab }: { customer: Customer; userId: string; onChange: (customer: Customer) => void; onTab: (tab: Tab) => void }) {
+  const [isEditing, setIsEditing] = useState(false);
+  const orders = useMine<OrderInList[]>(useCallback(() => ApiService.getMyOrders(userId), [userId]));
+  const addresses = useMine<SavedAddress[]>(useCallback(() => ApiService.getCustomerAddresses(customer.id), [customer.id]));
+  const lastOrder = orders.value?.[0];
+  const address = addresses.value?.find((one) => one.is_default) ?? addresses.value?.[0];
+
+  return (
+    <div className="space-y-8">
+      <section>
+        <Head title="Profile Information" />
+        <div className={`${card} p-5 sm:p-6`}>
+          <dl className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <Detail name="Full Name">{customer.full_name || "Not set"}</Detail>
+            <Detail name="Email Address">{customer.email || "Not set"}</Detail>
+            <Detail name="Phone Number">{customer.phone ? formatPhone(customer.phone) : "Not set"}</Detail>
+            <Detail name="Password"><Link href="/forgot-password" className={textLink}>Change Password</Link></Detail>
+          </dl>
+          <button type="button" onClick={() => setIsEditing(true)} className={`${plainButton} mt-6`}>Edit Info</button>
+        </div>
+      </section>
+      <section>
+        <Head title="Last order" link={lastOrder && "All orders"} onLink={() => onTab("orders")} />
+        {lastOrder ? (
+          <ul><OrderCard order={lastOrder}><OrderActions order={lastOrder} /></OrderCard></ul>
+        ) : orders.value ? (
+          <Nothing icon={Package}>You have not ordered anything yet.</Nothing>
+        ) : orders.hasFailed ? (
+          <Nothing icon={Package}>Your last order could not be loaded.</Nothing>
         ) : (
-          <button key="edit" type="button" onClick={() => setDraft(known)} className={main}>Edit Info</button>
+          <div className="skeleton h-44" />
         )}
-      </div>
-    </form>
+      </section>
+      <section>
+        <Head title="Delivery address" link={addresses.value ? (address ? "Manage" : "Add") : undefined} onLink={() => onTab("addresses")} />
+        {address ? (
+          <div className={`${card} flex gap-4 p-5`}>
+            <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#266000]" aria-hidden />
+            <AddressLines address={address} />
+          </div>
+        ) : addresses.value ? (
+          <Nothing icon={MapPin}>Save an address to order faster.</Nothing>
+        ) : addresses.hasFailed ? (
+          <Nothing icon={MapPin}>Your address could not be loaded.</Nothing>
+        ) : (
+          <div className="skeleton h-28" />
+        )}
+      </section>
+      {isEditing && <EditProfile customer={customer} onChange={onChange} onClose={() => setIsEditing(false)} />}
+    </div>
   );
 }

@@ -295,6 +295,23 @@ test('meals: pick up, no delivery costs, never with groceries', async ({ page })
   expect(Number((await lastOrder()).shipping_fee)).toBe(0);
 });
 
+test('the order and its total stand next to every step', async ({ page }) => {
+  await fillCart(page, [{ ...RICE, quantity: 2 }]);
+  await page.goto('/checkout');
+  const side = page.getByRole('complementary', { name: 'Order summary' });
+  await expect(side.getByText('Rice')).toBeVisible();
+  await expect(side.getByText('Qty 2')).toBeVisible();
+  await expect(side.getByText(/Shipping is added/)).toBeVisible();
+  await fillPersonal(page);
+  await fillAddress(page);
+  await expect(side.getByTestId('total')).toHaveText('€23.70');
+  await expect(side.getByText(/Shipping is added/)).toHaveCount(0);
+  await accept(page);
+  await next(page, /Continue to Payment/);
+  await expect(side.getByTestId('total')).toHaveText('€23.70');
+  await expect(page.getByTestId('total')).toHaveCount(1);
+});
+
 test('buy now: only that product, and the cart stays as it is', async ({ page }) => {
   await fillCart(page, [{ id: 3, name: 'Tea', price: 3 }]);
   await page.goto('/food/rice/rice');

@@ -1,8 +1,9 @@
 "use client";
 
-import { AlertCircle, MapPin, Truck } from "lucide-react";
+import { AlertCircle, type MapPin, Truck } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import type { CheckoutForm, FormErrors } from "@/lib/checkout";
+import { card, mainButton, plainButton } from "@/components/ui/styles";
 import { cn } from "@/lib/utils";
 
 /** What every step of the form needs. */
@@ -79,11 +80,9 @@ export const Tick = ({ name, form, errors, onChange, children, className }: Form
 );
 
 export const StepCard = ({ icon: Icon, title, children }: { icon: typeof MapPin; title: string; children: ReactNode }) => (
-  <div className="bg-white border border-gray-200 shadow-sm rounded-2xl p-4 md:p-6 lg:p-4">
-    <h2 tabIndex={-1} data-step-title className="text-xl md:text-2xl font-bold text-gray-900 mb-6 flex items-center gap-3 focus:outline-none">
-      <span className="w-10 h-10 bg-gray-50 border border-gray-200 rounded-full flex items-center justify-center">
-        <Icon className="h-5 w-5 text-[#266000]" aria-hidden />
-      </span>
+  <div className={`${card} p-4 md:p-6`}>
+    <h2 tabIndex={-1} data-step-title className="text-lg md:text-xl font-bold text-gray-900 mb-5 flex items-center gap-2.5 focus:outline-none">
+      <Icon className="h-5 w-5 text-[#266000]" aria-hidden />
       {title}
     </h2>
     {children}
@@ -94,14 +93,14 @@ export const StepCard = ({ icon: Icon, title, children }: { icon: typeof MapPin;
 export const StepButtons = ({ back, onBack, next, disabled = false }: { back?: string; onBack?: () => void; next: string; disabled?: boolean }) => (
   <div className={`flex flex-col-reverse sm:flex-row gap-3 ${back ? "justify-between" : "justify-end"}`}>
     {back && (
-      <button type="button" onClick={onBack} className="bg-black hover:bg-gray-900 text-white py-3 px-6 rounded-xl font-bold text-sm md:text-base transition-colors">
+      <button type="button" onClick={onBack} className={`${plainButton} py-3`}>
         {back}
       </button>
     )}
     <button
       type="submit"
       disabled={disabled}
-      className="bg-yellow-500 hover:bg-yellow-600 text-gray-900 py-3 px-8 rounded-xl font-bold text-sm md:text-base transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+      className={`${mainButton} px-8 py-3`}
     >
       {next}
     </button>

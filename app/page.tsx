@@ -151,7 +151,7 @@ export default async function HomePage() {
                   <h2 className="text-4xl font-bold mb-10 text-center text-black">{section.title}</h2>
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-2 md:gap-2.5 lg:gap-x-5 lg:gap-y-5">
                     {section.products.map((product, index) => (
-                      <Suspense key={`${product.id}-${index}`}><ProductCard product={product} size="compact" /></Suspense>
+                      <Suspense key={`${product.id}-${index}`}><ProductCard product={product} /></Suspense>
                     ))}
                   </div>
                 </>

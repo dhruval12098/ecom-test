@@ -51,7 +51,7 @@ export default function PriceLines({ quote, subtotalLabel = "Subtotal" }: { quot
 }
 
 export const TotalLine = ({ quote }: { quote: Quote }) => (
-  <div className="flex justify-between border-t border-gray-300 pt-3 text-lg font-semibold text-gray-900">
+  <div className="flex justify-between border-t border-gray-200 pt-4 text-lg font-bold text-gray-900">
     <span>Total</span>
     <span data-testid="total">{formatCurrency(quote.totals.total_amount)}</span>
   </div>
@@ -62,9 +62,9 @@ export function FreeDeliveryBar({ quote }: { quote: Quote }) {
   const { free_from: from, missing_for_free: missing } = quote.delivery ?? {};
   if (!from || !missing) return null;
   return (
-    <div className="bg-gray-50 border border-black rounded-xl p-3">
-      <p className="text-xs mb-2 text-gray-600">Add {formatCurrency(missing)} more for free shipping</p>
-      <div className="w-full bg-gray-200 rounded-full h-2 border border-gray-300" aria-hidden>
+    <div className="rounded-xl bg-[#266000]/5 p-3.5">
+      <p className="mb-2 text-sm text-gray-700">Add <strong className="text-gray-900">{formatCurrency(missing)}</strong> more for free shipping</p>
+      <div className="h-1.5 w-full rounded-full bg-gray-200" aria-hidden>
         <div className="bg-[#266000] h-full rounded-full transition-all" style={{ width: `${Math.max(0, 100 - (missing / from) * 100)}%` }} />
       </div>
     </div>

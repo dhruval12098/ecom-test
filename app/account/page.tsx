@@ -40,22 +40,26 @@ function Account() {
     router.replace("/login");
   };
 
+  // The address keeps the tab, so "back" and a reload show the same one.
+  const open = (next: Tab) => router.push(`/account?tab=${next}`, { scroll: false });
+
   if (!user) return <Loading />;
   return (
-    <main className="min-h-screen bg-white py-8 sm:py-10 lg:py-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-6 sm:mb-8">My Account</h1>
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 sm:gap-8">
+    <main className="min-h-screen bg-gray-50 py-6 md:py-10">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <h1 className="mb-6 text-2xl font-bold tracking-tight text-gray-900 md:text-3xl">My Account</h1>
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-10">
           <AccountMenu
             tab={tab}
             name={customer?.full_name || user.email?.split("@")[0] || ""}
             email={customer?.email || user.email || ""}
-            // The address keeps the tab, so "back" and a reload show the same one.
-            onTab={(next) => router.push(`/account?tab=${next}`, { scroll: false })}
+            onTab={open}
             onLogout={() => setIsAsking(true)}
           />
-          <div className="lg:col-span-3 min-w-0">
-            {hasFailed ? (
+          <div className="min-w-0">
+            {tab === "orders" ? (
+              <OrdersTab userId={user.id} />
+            ) : hasFailed ? (
               <p role="alert" className="text-sm text-red-700">
                 We could not load your account. <button type="button" onClick={retry} className="font-semibold underline">Try again</button>
               </p>
@@ -63,8 +67,7 @@ function Account() {
               <div role="status" className="skeleton h-64"><span className="sr-only">Loading your account</span></div>
             ) : (
               <>
-                {tab === "profile" && <ProfileTab customer={customer} onChange={setCustomer} />}
-                {tab === "orders" && <OrdersTab customerId={customer.id} />}
+                {tab === "profile" && <ProfileTab customer={customer} userId={user.id} onChange={setCustomer} onTab={open} />}
                 {tab === "addresses" && <AddressesTab customer={customer} />}
                 {tab === "settings" && <SettingsTab customer={customer} onLogout={() => setIsAsking(true)} onDeleting={setIsDeleting} />}
               </>

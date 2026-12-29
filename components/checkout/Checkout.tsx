@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import ApiService from "@/lib/api";
 import { ApiError } from "@/lib/api/client";
+import { textLink } from "@/components/ui/styles";
 import type { CartItem } from "@/lib/cart";
 import {
   checkDelivery, checkPersonal, type CheckoutForm, EMPTY_FORM, type FormErrors, fromAddress, fromProfile, type SavedAddress,
@@ -23,7 +24,7 @@ import OrderPlaced, { type PlacedOrder } from "./OrderPlaced";
 import { Problem } from "./parts";
 import PaymentStep from "./PaymentStep";
 import Progress, { type Step } from "./Progress";
-import { ReviewStep, SummarySide, SummaryStep } from "./ReviewStep";
+import { ReviewStep, SummaryLine, SummarySide, SummaryStep } from "./ReviewStep";
 import { useMyAddresses } from "./useMyAddresses";
 
 const PROBLEM_TITLES: Record<string, string> = {
@@ -244,19 +245,16 @@ export default function Checkout({ items, isBuyNow, onOrdered }: { items: CartIt
   );
 
   return (
-    <main ref={page} className="min-h-screen bg-white">
-      <section className="w-full py-8 md:py-12 bg-white border-b border-gray-200">
-        <div className="max-w-6xl mx-auto px-4 md:px-6 flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl md:text-4xl lg:text-3xl font-bold text-gray-900 mb-2">Secure Checkout</h1>
-            <p className="text-gray-600 text-sm md:text-base">Complete your order in a few simple steps</p>
-          </div>
+    <main ref={page} className="min-h-screen bg-gray-50">
+      <section className="bg-white pt-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 md:px-6">
+          <h1 className="text-2xl font-bold text-gray-900 md:text-3xl">Secure Checkout</h1>
           <Link
             href="/cart"
             aria-label={`Back to Cart, ${getTotalItems()} items`}
-            className="hidden md:flex items-center gap-2 text-[#266000] hover:text-[#1a4500] font-semibold transition-colors"
+            className={`${textLink} flex items-center gap-1.5 text-sm`}
           >
-            <ArrowLeft className="h-5 w-5" aria-hidden />
+            <ArrowLeft className="h-4 w-4" aria-hidden />
             Back to Cart
           </Link>
         </div>
@@ -267,9 +265,10 @@ export default function Checkout({ items, isBuyNow, onOrdered }: { items: CartIt
         onSubmit={submit}
         noValidate
         style={{ colorScheme: "light" }}
-        className="max-w-5xl mx-auto px-4 md:px-6 py-8 grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-5"
+        className="mx-auto grid max-w-6xl grid-cols-1 gap-4 px-4 py-6 md:px-6 md:py-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6"
       >
-        <div className="lg:col-span-2 min-w-0">
+        {isMobile && quote && step !== "review" && step !== "summary" && <SummaryLine quote={quote} items={lines} />}
+        <div className="min-w-0">
           {step === "personal" && <PersonalStep {...formProps} isPickup={isPickup} />}
           {step === "delivery" && (
             <DeliveryStep
@@ -316,7 +315,7 @@ export default function Checkout({ items, isBuyNow, onOrdered }: { items: CartIt
             <PaymentStep
               method={method}
               onMethod={setMethod}
-              total={quote.totals.total_amount}
+              total={isMobile ? quote.totals.total_amount : undefined}
               back={isMobile ? "Back to Summary" : "Back to Review"}
               onBack={() => setStep(isMobile ? "summary" : "review")}
               isBusy={isBusy}
@@ -325,7 +324,9 @@ export default function Checkout({ items, isBuyNow, onOrdered }: { items: CartIt
             </PaymentStep>
           ) : loading)}
         </div>
-        {step === "review" && (quote ? <SummarySide quote={quote} coupon={couponProps} count={count} /> : loading)}
+        {!isMobile && (
+          <SummarySide quote={quote} items={lines} coupon={couponProps} showItems={step !== "review"} isCurrent={isCurrent} waiting={step === "payment" ? null : loading} />
+        )}
       </form>
     </main>
   );

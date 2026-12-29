@@ -1,6 +1,7 @@
 import { Heart, Leaf, Shield, Truck } from "lucide-react";
+import Link from "next/link";
 import ApiService from "@/lib/api";
-import ImpactStatsClient from "@/components/about/ImpactStatsClient";
+import { card, mainButton, plainButton } from "@/components/ui/styles";
 import ImageWithFallback from "@/components/about/ImageWithFallback";
 
 export const revalidate = 60;
@@ -13,13 +14,20 @@ export const metadata = {
 
 type Person = { name: string; role: string; image: string; bio: string };
 
-function Picture({ person }: { person: Person }) {
-  return (
-    <div className="w-32 h-32 rounded-full border border-black mx-auto mb-6 overflow-hidden">
-      <ImageWithFallback src={person.image} alt="" fallback={person.name.charAt(0)} />
-    </div>
-  );
-}
+const VALUES = [
+  { icon: Leaf, title: "Quality First", text: "We source only the freshest and highest quality products from trusted suppliers" },
+  { icon: Heart, title: "Community Focused", text: "Supporting local farmers and producers while building lasting relationships" },
+  { icon: Shield, title: "Trust & Transparency", text: "Providing clear information about our products and sourcing practices" },
+  { icon: Truck, title: "Fast Delivery", text: "Ensuring your fresh products reach you quickly and in perfect condition" }
+];
+const NUMBERS = [
+  ["18+", "Local Suppliers Partnered"],
+  ["1,200+", "Orders Delivered Fresh"],
+  ["600+", "Repeat Weekly Customers"],
+  ["24+", "Neighborhood Jobs Created"]
+];
+const wide = "mx-auto max-w-6xl px-5 sm:px-6";
+const title = "text-2xl font-bold tracking-tight text-gray-900 md:text-4xl";
 
 const defaultStory = {
   description: `Tulsi is a Belgium-based Indian grocery store in Ghent, created to bring the real taste of India to your kitchen. 
@@ -51,147 +59,101 @@ export default async function AboutPage() {
   }));
 
   return (
-    <main className="min-h-screen bg-white fade-in">
-      {/* Hero Section */}
-      <section className="w-full py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center max-w-4xl mx-auto">
-            <h1 className="text-4xl font-bold text-gray-900 mb-6">About Tulsi</h1>
-            <p className="text-lg text-gray-600 leading-relaxed">
-              Tulsi is a Belgium-based Indian grocery store in Ghent, offering authentic Indian essentials and a friendly shopping experience.
-              Shop in-store or online for spices, grains, snacks, and daily staples you trust.
-            </p>
+    <main className="fade-in bg-white">
+      <section className={`${wide} grid grid-cols-1 items-center gap-10 py-10 md:py-16 lg:grid-cols-2 lg:gap-16`}>
+        <div>
+          <h1 className="text-4xl font-bold tracking-tight text-gray-900 md:text-6xl">About Tulsi</h1>
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-gray-600 md:text-lg">
+            Tulsi is a Belgium-based Indian grocery store in Ghent, offering authentic Indian essentials and a friendly shopping experience.
+            Shop in-store or online for spices, grains, snacks, and daily staples you trust.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/" className={`${mainButton} px-7 py-3.5`}>Start Shopping</Link>
+            <Link href="/contact" className={`${plainButton} px-7 py-3.5`}>Contact Us</Link>
+          </div>
+        </div>
+        <div className="aspect-[4/3] overflow-hidden rounded-3xl bg-gray-100">
+          <ImageWithFallback src={storyContent.image} alt="Our Story" fallback="Tulsi" sizes="(min-width: 1024px) 560px, 100vw" eager />
+        </div>
+      </section>
+
+      <section className="bg-gray-50 py-14 md:py-20">
+        <div className={`${wide} grid grid-cols-1 gap-6 lg:grid-cols-[1fr_2fr] lg:gap-16`}>
+          <h2 className={title}>Our Story</h2>
+          <div className="space-y-5 text-base leading-relaxed text-gray-700 md:text-lg">
+            {storyContent.description.split(/\r?\n\s*\r?\n/).filter((paragraph) => paragraph.trim()).map((paragraph, index) => (
+              <p key={index}>{paragraph}</p>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Our Story Section */}
-      <section className="w-full py-16 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="text-3xl font-bold text-gray-900 mb-6">Our Story</h2>
-              <div className="space-y-4 text-gray-600 leading-relaxed">
-                {storyContent.description.split("\n\n").map((paragraph, index) => (
-                  <p key={index}>{paragraph}</p>
-                ))}
-              </div>
-            </div>
-
-            <div className="relative">
-              <div className="aspect-square rounded-2xl overflow-hidden border border-black">
-                <ImageWithFallback src={storyContent.image} alt="Our Story" fallback="Our Story" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Our Values Section */}
-      <section className="w-full py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-6">
-          <h2 className="text-3xl font-bold text-gray-900 text-center mb-12">Our Core Values</h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="border border-black rounded-2xl p-6 text-center hover:border-black transition-all duration-300">
-              <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4">
-                <Leaf className="h-8 w-8 text-[#266000]" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-3">Quality First</h3>
-              <p className="text-gray-600 text-sm">
-                We source only the freshest and highest quality products from trusted suppliers
-              </p>
-            </div>
-
-            <div className="border border-black rounded-2xl p-6 text-center">
-              <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4">
-                <Heart className="h-8 w-8 text-[#266000]" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-3">Community Focused</h3>
-              <p className="text-gray-600 text-sm">
-                Supporting local farmers and producers while building lasting relationships
-              </p>
-            </div>
-
-            <div className="border border-black rounded-2xl p-6 text-center hover:border-black transition-all duration-300">
-              <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4">
-                <Shield className="h-8 w-8 text-[#266000]" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-3">Trust & Transparency</h3>
-              <p className="text-gray-600 text-sm">
-                Providing clear information about our products and sourcing practices
-              </p>
-            </div>
-
-            <div className="border border-black rounded-2xl p-6 text-center hover:border-black transition-all duration-300">
-              <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4">
-                <Truck className="h-8 w-8 text-[#266000]" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-3">Fast Delivery</h3>
-              <p className="text-gray-600 text-sm">
-                Ensuring your fresh products reach you quickly and in perfect condition
-              </p>
-            </div>
-          </div>
-        </div>
+      <section className={`${wide} py-14 md:py-20`}>
+        <h2 className={title}>Our Core Values</h2>
+        <ul className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {VALUES.map(({ icon: Icon, title: name, text }) => (
+            <li key={name}>
+              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#266000]/10 text-[#266000]"><Icon className="h-6 w-6" aria-hidden /></span>
+              <h3 className="mt-4 text-lg font-bold text-gray-900">{name}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{text}</p>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {founders.length > 0 && (
-        <section className="w-full py-20 bg-gray-50">
-          <div className="max-w-7xl mx-auto px-6">
-            <h2 className="text-3xl font-bold text-gray-900 text-center mb-4">Meet Our Founders</h2>
-            <p className="text-center text-gray-600 mb-12 max-w-2xl mx-auto">
-              The visionaries who transformed a simple idea into a thriving marketplace connecting farmers and consumers
-            </p>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+        <section className="bg-gray-50 py-14 md:py-20">
+          <div className={wide}>
+            <h2 className={title}>Meet Our {founders.length === 1 ? "Founder" : "Founders"}</h2>
+            <ul className={`mt-10 grid grid-cols-1 gap-6 ${founders.length > 1 ? "lg:grid-cols-2" : ""}`}>
               {founders.map((founder: Person, index: number) => (
-                <div key={index} className="bg-white border border-black rounded-3xl p-8 text-center">
-                  <Picture person={founder} />
-                  <h3 className="text-2xl font-bold text-gray-900 mb-2">{founder.name}</h3>
-                  <p className="text-[#266000] font-semibold mb-4">{founder.role}</p>
-                  <p className="text-gray-600 leading-relaxed">{founder.bio}</p>
-                </div>
+                <li key={index} className={`${card} flex flex-col overflow-hidden sm:flex-row`}>
+                  <div className="aspect-square w-full shrink-0 sm:aspect-auto sm:min-h-64 sm:w-64">
+                    <ImageWithFallback src={founder.image} alt="" fallback={founder.name.charAt(0)} sizes="(min-width: 640px) 256px, 100vw" />
+                  </div>
+                  <div className="self-center p-6 sm:p-8">
+                    <h3 className="text-xl font-bold text-gray-900 md:text-2xl">{founder.name}</h3>
+                    <p className="mt-1 text-sm font-semibold text-[#266000]">{founder.role}</p>
+                    <p className="mt-4 max-w-xl leading-relaxed text-gray-600">{founder.bio}</p>
+                  </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         </section>
       )}
 
       {team.length > 0 && (
-        <section className="w-full py-20 bg-white">
-          <div className="max-w-7xl mx-auto px-6">
-            <h2 className="text-3xl font-bold text-gray-900 text-center mb-12">Our Leadership Team</h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {team.map((member: Person, index: number) => (
-                <div key={index} className="text-center">
-                  <Picture person={member} />
-                  <h3 className="text-xl font-bold text-gray-900 mb-1">{member.name}</h3>
-                  <p className="text-[#266000] font-medium mb-3">{member.role}</p>
-                  <p className="text-gray-600 text-sm">{member.bio}</p>
+        <section className={`${wide} py-14 md:py-20`}>
+          <h2 className={title}>Our Leadership Team</h2>
+          <ul className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {team.map((member: Person, index: number) => (
+              <li key={index} className="flex gap-4">
+                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl">
+                  <ImageWithFallback src={member.image} alt="" fallback={member.name.charAt(0)} sizes="80px" />
                 </div>
-              ))}
-            </div>
-          </div>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-gray-900">{member.name}</h3>
+                  <p className="text-sm font-semibold text-[#266000]">{member.role}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-gray-600">{member.bio}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
-      {/* Our Impact Section */}
-      <section className="w-full py-20">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="bg-[#266000] rounded-2xl p-12 mx-auto" style={{ width: "95%" }}>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white text-center mb-8 sm:mb-12">Our Impact</h2>
-
-            <ImpactStatsClient
-              stats={[
-                { target: 18, label: "Local Suppliers Partnered" },
-                { target: 1200, label: "Orders Delivered Fresh" },
-                { target: 600, label: "Repeat Weekly Customers" },
-                { target: 24, label: "Neighborhood Jobs Created" }
-              ]}
-            />
-          </div>
+      <section className={`${wide} py-14 md:py-20`}>
+        <div className="rounded-3xl bg-[#266000] px-6 py-10 text-white md:px-12 md:py-14">
+          <h2 className="text-2xl font-bold tracking-tight md:text-4xl">Our Impact</h2>
+          <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
+            {NUMBERS.map(([number, text]) => (
+              <div key={text} className="flex flex-col-reverse justify-end">
+                <dt className="mt-1 text-sm text-green-100">{text}</dt>
+                <dd className="text-3xl font-bold md:text-5xl">{number}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
     </main>

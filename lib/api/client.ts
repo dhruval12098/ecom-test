@@ -57,6 +57,25 @@ export const readOr = async (fallback: Data, path: string, seconds?: number): Pr
   }
 };
 
+const own = new Map<string, { answer: Promise<Data>; until: number }>();
+const OWN_MS = 30_000;
+
+/**
+ * Private data of one customer, shared by the parts of a page that need it at the same time.
+ * Kept for half a minute in this tab's memory only. The key must name the customer.
+ */
+export const readOwn = (key: string, ask: () => Promise<Data>): Promise<Data> => {
+  const known = own.get(key);
+  if (known && known.until > Date.now()) return known.answer;
+  const entry = { answer: ask(), until: Date.now() + OWN_MS };
+  own.set(key, entry);
+  entry.answer.catch(() => own.get(key) === entry && own.delete(key));
+  return entry.answer;
+};
+
+/** After a change, the next read asks the backend again. */
+export const forgetOwn = () => own.clear();
+
 /** Sends something, or reads something private. Never kept anywhere. */
 export const send = async (method: string, path: string, body?: object, headers?: Record<string, string>): Promise<Data> =>
   readAnswer(

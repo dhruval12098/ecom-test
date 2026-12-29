@@ -37,3 +37,35 @@ export const orderOutcome = (order: OrderState): "done" | "cancelled" | "unpaid"
   if (status !== "pending" || lower(payment?.status ?? order.payment_status) === "paid") return "done";
   return lower(payment?.method ?? order.payment_method) === "cod" ? "done" : "unpaid";
 };
+
+export type OrderItem = { product_name: string; quantity: number; image_url?: string | null };
+export type OrderInList = OrderState & {
+  id: number;
+  order_code?: string | null;
+  order_number?: string | null;
+  created_at?: string | null;
+  total_amount?: number | string | null;
+  items_count?: number | null;
+  items?: OrderItem[];
+};
+
+export const orderNumber = (order: { id?: number; order_code?: string | null; order_number?: string | null }) =>
+  order.order_code || order.order_number || order.id;
+
+export const orderDate = (value?: string | null, withTime = false) =>
+  value
+    ? new Date(value).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", ...(withTime && { hour: "2-digit", minute: "2-digit" }) })
+    : "";
+
+const STEPS = ["Pending", "Confirmed", "Preparing", "Out for Delivery", "Delivered"];
+
+/** The way of an order and how far it is, or null when it stopped or still has to be paid. */
+export const orderSteps = (order: OrderState, isPickup: boolean) => {
+  if (orderOutcome(order) !== "done") return null;
+  const now = statusLabel(order.status);
+  const reached = STEPS.indexOf(now === "Shipped" ? "Out for Delivery" : now);
+  if (reached < 0) return null;
+  return STEPS.map((status, index) => ({ status, isReached: index <= reached, isNow: index === reached }))
+    .filter(({ status, isNow }) => !isPickup || isNow || status !== "Out for Delivery")
+    .map((step) => ({ ...step, label: step.status === "Pending" ? "Order placed" : isPickup && step.status === "Delivered" ? "Picked up" : step.status }));
+};

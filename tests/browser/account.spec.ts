@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, logIn, PASSWORD, practice, test, toast } from './helpers';
 
 test.beforeEach(practice.reset);
@@ -9,6 +10,9 @@ const giveOrder = async (id: number, quantity = 1) => {
     insert into order_items (order_id, product_id, product_name, quantity, unit_price, total_price) values (${id}, 1, 'Rice', ${quantity}, 10, ${quantity * 10});
     insert into payments (order_id, method, status, amount) values (${id}, 'cod', 'Paid', 10.6);`);
 };
+
+/** A detail on the profile page, such as the name. */
+const profile = (page: Page, name: string) => page.getByRole('main').locator('dl > div').filter({ hasText: name }).locator('dd');
 
 test('log in, wrong password first; log out asks first', async ({ page, allow }) => {
   allow(/^400 POST .*\/auth\//);
@@ -24,7 +28,7 @@ test('log in, wrong password first; log out asks first', async ({ page, allow })
   await page.getByRole('button', { name: /^(Log in|Login|Sign in)$/i }).click();
   await toast(page, 'Logged in');
   await expect(page).toHaveURL(/account/);
-  await expect(page.getByLabel('Email Address')).toHaveValue('asha@mail.test');
+  await expect(profile(page, 'Email Address')).toHaveText('asha@mail.test');
   await page.getByRole('button', { name: 'Logout' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -41,18 +45,19 @@ test('profile: cancel, wrong phone, save, and still there after a reload', async
   await page.getByRole('button', { name: 'Edit Info' }).click();
   await page.getByLabel('Full Name').fill('Someone');
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByLabel('Full Name')).not.toHaveValue('Someone');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(profile(page, 'Full Name')).not.toHaveText('Someone');
   await page.getByRole('button', { name: 'Edit Info' }).click();
   await page.getByLabel('Full Name').fill('Asha Patel');
   await page.getByLabel('Phone Number').fill('123');
   await page.getByRole('button', { name: 'Save Changes' }).click();
-  await toast(page, 'Invalid phone number');
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Invalid phone number');
   await page.getByLabel('Phone Number').fill('0470 11 22 33');
   await page.getByRole('button', { name: 'Save Changes' }).click();
   await toast(page, 'Profile updated');
   await page.reload();
-  await expect(page.getByLabel('Full Name')).toHaveValue('Asha Patel');
-  await expect(page.getByLabel('Phone Number')).toHaveValue('+32 470 11 22 33');
+  await expect(profile(page, 'Full Name')).toHaveText('Asha Patel');
+  await expect(profile(page, 'Phone Number')).toHaveText('+32 470 11 22 33');
 });
 
 test('addresses: add, change, default, delete', async ({ page }) => {
@@ -71,7 +76,8 @@ test('addresses: add, change, default, delete', async ({ page }) => {
   };
   await page.getByRole('button', { name: 'Add New Address' }).click();
   await page.getByRole('button', { name: 'Save Address' }).click();
-  await toast(page, 'Please check the form');
+  await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
+  await expect(page.getByLabel('Phone')).toBeFocused();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await add('Home', 'Veldstraat');
   await page.getByLabel('Set as default').check();
@@ -107,6 +113,10 @@ test('orders: list, look, order again', async ({ page }) => {
   await expect(page.getByText('No orders found.')).toBeVisible();
   await giveOrder(501, 3);
   await page.reload();
+  await expect(page.getByRole('main').getByText('3 items')).toBeVisible();
+  await page.getByRole('button', { name: /^Cancelled/ }).click();
+  await expect(page.getByText('No orders here.')).toBeVisible();
+  await page.getByRole('button', { name: /^Delivered/ }).click();
   await page.getByRole('link', { name: 'View order T-501' }).click();
   await expect(page.getByRole('heading', { name: 'Order #T-501' })).toBeVisible();
   await expect(page.getByText('Qty: 3')).toBeVisible();
@@ -115,6 +125,35 @@ test('orders: list, look, order again', async ({ page }) => {
   await toast(page, 'Items added to cart');
   await expect(page).toHaveURL(/\/cart$/);
   await expect(page.getByText('3 items in your cart')).toBeVisible();
+});
+
+test('the account asks for everything once, and again after a change', async ({ page }) => {
+  await logIn(page);
+  await page.goto('/account');
+  await expect(profile(page, 'Email Address')).toBeVisible();
+  await giveOrder(503);
+  await practice.sql(`insert into customer_addresses (customer_id, label, full_name, phone, street, city, postal_code, country, is_default)
+    select id, 'Home', 'Asha', '+32', 'Veldstraat', 'Gent', '9000', 'Belgium', true from customers where email = 'asha@mail.test'`);
+  const asked: string[] = [];
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (request.method() === 'GET' && /^\/api\/(customers|customer-addresses|orders)/.test(pathname)) asked.push(pathname);
+  });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Order #T-503' })).toBeVisible();
+  await expect(page.getByText('Veldstraat')).toBeVisible();
+  const menu = page.getByRole('navigation', { name: 'Account' });
+  await menu.getByRole('button', { name: 'My Orders' }).click();
+  await expect(page.getByRole('link', { name: 'View order T-503' })).toBeVisible();
+  await menu.getByRole('button', { name: 'Addresses' }).click();
+  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+  expect(asked.sort()).toEqual(['/api/customer-addresses', '/api/customers/profile', '/api/orders']);
+
+  await page.getByRole('button', { name: 'Delete Home' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('heading', { name: 'No addresses yet.' })).toBeVisible();
+  await menu.getByRole('button', { name: 'Profile' }).click();
+  await expect(page.getByText('Save an address to order faster.')).toBeVisible();
 });
 
 test('another customer\'s order stays closed', async ({ page, allow }) => {
@@ -174,7 +213,7 @@ test('without "Remember me" the login ends with the browser tab', async ({ page,
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await expect(page).toHaveURL(/account/);
   await page.reload();
-  await expect(page.getByLabel('Email Address')).toHaveValue('asha@mail.test');
+  await expect(profile(page, 'Email Address')).toHaveText('asha@mail.test');
   const other = await context.newPage();
   await other.goto('/account');
   await expect(other).toHaveURL(/login/);

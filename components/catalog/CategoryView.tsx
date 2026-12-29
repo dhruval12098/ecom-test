@@ -1,16 +1,16 @@
-import { Truck } from "lucide-react";
+import { Store } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
-import ProductCard from "@/components/common/ProductCard";
 import { allProducts, type Category, type Subcategory } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 import Breadcrumb from "./Breadcrumb";
+import ProductGrid from "./ProductGrid";
 
 /** One category or one subcategory, of products or of meals. */
 export default function CategoryView({ category, sub }: { category: Category; sub?: Subcategory }) {
   const base = `/${category.isSpecial ? "special/" : ""}${category.slug}`;
   const everything = allProducts([category]);
   const products = sub ? sub.products : everything;
+  const intro = sub ? sub.description : category.description;
   const tabs = [
     { name: "All", href: base, count: everything.length, isOpen: !sub },
     ...category.subcategories.map(({ name, slug, products: list }) => ({
@@ -25,68 +25,39 @@ export default function CategoryView({ category, sub }: { category: Category; su
     <main className="min-h-screen bg-gray-50 fade-in">
       <Breadcrumb crumbs={[{ name: category.name, href: base }, ...(sub ? [{ name: sub.name, href: `${base}/${sub.slug}` }] : [])]} />
 
-      <header className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 py-6">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">{sub?.name ?? category.name}</h1>
-          {sub ? (
-            <p className="text-lg text-gray-600">{sub.description || category.name} - {products.length} products</p>
-          ) : (
-            <p className={cn("text-gray-600", category.isSpecial ? "text-xs md:text-sm" : "text-lg")}>{category.description}</p>
-          )}
+      <header className="border-b border-gray-200 bg-white">
+        <div className="mx-auto max-w-7xl px-4 pt-6">
+          <h1 className="text-2xl font-bold text-gray-900 md:text-3xl">{sub?.name ?? category.name}</h1>
+          {intro && <p className="mt-2 max-w-3xl text-sm text-gray-600 md:text-base">{intro}</p>}
           {!sub && (category.pickup_address || category.pickup_only) && (
-            <div className="mt-4 flex items-center gap-3 rounded-xl border border-green-500 bg-green-50 px-4 py-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full border border-green-500 bg-green-100">
-                <Truck className="h-5 w-5 text-green-700" aria-hidden />
-              </div>
-              <div className="text-sm text-gray-800">
-                <div className="font-semibold">{category.pickup_only ? "Pickup only" : "Pickup available"}</div>
-                {category.pickup_address && <div className="text-xs text-gray-600">{category.pickup_address}</div>}
+            <div className="mt-4 inline-flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm">
+              <Store className="h-5 w-5 shrink-0 text-[#266000]" aria-hidden />
+              <div>
+                <p className="font-semibold text-gray-900">{category.pickup_only ? "Pickup only" : "Pickup available"}</p>
+                {category.pickup_address && <p className="text-xs text-gray-600">{category.pickup_address}</p>}
               </div>
             </div>
           )}
-          {!sub && (
-            <div className="mt-4 flex items-center space-x-4 text-sm text-gray-600">
-              <span>{category.subcategories.length} Subcategories</span>
-              <span>{products.length} Products</span>
-            </div>
-          )}
-        </div>
-      </header>
-
-      <nav aria-label="Subcategories" className="bg-white border-b">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex space-x-8 overflow-x-auto py-4">
+          <nav aria-label="Subcategories" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-5">
             {tabs.map(({ name, href, count, isOpen }) => (
               <Link
                 key={href}
                 href={href}
                 aria-current={isOpen ? "page" : undefined}
                 className={cn(
-                  "whitespace-nowrap pb-2 px-1 border-b-2 font-medium text-sm transition-colors",
-                  isOpen ? "border-green-700 text-green-700" : "border-transparent text-gray-600 hover:text-gray-800 hover:border-gray-300"
+                  "whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition-colors",
+                  isOpen ? "border-[#266000] bg-[#266000] text-white" : "border-gray-300 bg-white text-gray-700 hover:border-gray-900"
                 )}
               >
                 {name} ({count})
               </Link>
             ))}
-          </div>
+          </nav>
         </div>
-      </nav>
+      </header>
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 xl:px-[50px] py-8">
-        <div className="mb-6 flex items-center justify-between gap-4">
-          <h2 className="text-2xl font-bold text-gray-900">{sub?.name ?? "All Products"}</h2>
-          <div className="text-sm text-gray-600">{products.length} products</div>
-        </div>
-        {products.length ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
-            {products.map((product) => (
-              <Suspense key={product.id}><ProductCard product={product} size="compact" /></Suspense>
-            ))}
-          </div>
-        ) : (
-          <p className="text-center py-12 text-gray-600 text-lg">No products found</p>
-        )}
+      <div className="mx-auto max-w-7xl px-4 py-6 md:py-8">
+        <ProductGrid products={products} />
       </div>
     </main>
   );

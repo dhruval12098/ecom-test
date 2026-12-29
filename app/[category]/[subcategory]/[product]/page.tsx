@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ProductView, { productMetadata } from "@/components/catalog/ProductView";
 import ApiService from "@/lib/api";
-import { allProducts, findBySlug, mainVariant, toListed, toSlug, fromPath } from "@/lib/catalog";
+import { allProducts, findBySlug, mainVariant, relatedTo, toListed, toSlug, fromPath } from "@/lib/catalog";
 
 type Props = { params: Promise<{ category: string; subcategory: string; product: string }> };
 
@@ -44,6 +44,7 @@ export default async function ProductPage(props: Props) {
       ]}
       reviews={summary}
       plan={plan}
+      related={relatedTo(product, category, sub)}
     />
   );
 }

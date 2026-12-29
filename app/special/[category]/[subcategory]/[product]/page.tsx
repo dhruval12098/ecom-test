@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ProductView, { productMetadata } from "@/components/catalog/ProductView";
 import ApiService from "@/lib/api";
-import { allProducts, findBySlug, fromPath } from "@/lib/catalog";
+import { allProducts, findBySlug, fromPath, relatedTo } from "@/lib/catalog";
 
 type Props = { params: Promise<{ category: string; subcategory: string; product: string }> };
 
@@ -31,6 +31,7 @@ export default async function MealPage(props: Props) {
       crumbs={[{ name: category.name, href: base }, ...(sub ? [{ name: sub.name, href: `${base}/${sub.slug}` }] : [])]}
       reviews={{ count: 0, avg_rating: 0 }}
       plan={await ApiService.getActiveSchedule(product.id, null, { isSpecial: true })}
+      related={relatedTo(product, category, sub)}
     />
   );
 }
