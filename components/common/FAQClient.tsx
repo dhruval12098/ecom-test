@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { card, section, sectionTitle } from "@/components/ui/styles";
 import { FaChevronDown, FaChevronUp } from "react-icons/fa";
 
 type FaqItem = {
@@ -17,16 +18,16 @@ export default function FAQClient({ faqs }: { faqs: FaqItem[] }) {
   };
 
   return (
-    <section className="w-full mx-auto my-16 py-8 px-4 md:px-8 lg:px-16">
-      <div className="max-w-full mx-auto">
-        <h2 className="text-4xl font-bold text-gray-800 mb-4 text-center">
+    <section className={`draw-later ${section}`}>
+      <div className="mx-auto max-w-4xl px-4">
+        <h2 className={sectionTitle}>
           Frequently Asked Questions
         </h2>
-        <p className="text-gray-600 text-center mb-10">
+        <p className="-mt-3 mb-4 text-center text-sm text-gray-600 sm:-mt-5 sm:mb-6 sm:text-base">
           Find answers to common questions about our products and services
         </p>
 
-        <div className="border border-gray-300 rounded-lg overflow-hidden">
+        <div className={`${card} overflow-hidden`}>
           {faqs.length === 0 ? (
             <div className="px-6 py-8 text-center text-gray-500">No FAQs available.</div>
           ) : (
@@ -34,13 +35,14 @@ export default function FAQClient({ faqs }: { faqs: FaqItem[] }) {
               <div key={faq.id}>
                 <button
                   onClick={() => toggleFAQ(index)}
-                  className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-gray-50 transition-colors duration-200"
+                  aria-expanded={openId === index}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left sm:px-6 hover:bg-gray-50 transition-colors duration-200"
                 >
                   <div className="flex items-center gap-4">
                     <span className="text-gray-600 font-mono text-sm">
                       [{String(index + 1).padStart(2, "0")}]
                     </span>
-                    <h3 className="text-lg font-normal text-gray-800">{faq.question}</h3>
+                    <h3 className="text-base font-medium text-gray-900">{faq.question}</h3>
                   </div>
                   <div className="shrink-0 text-gray-600">
                     {openId === index ? (
@@ -56,12 +58,12 @@ export default function FAQClient({ faqs }: { faqs: FaqItem[] }) {
                     openId === index ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
                   }`}
                 >
-                  <div className="px-6 pb-4 pl-20 text-gray-600 leading-relaxed">
+                  <div className="px-4 pb-4 leading-relaxed text-gray-600 sm:px-6 sm:pl-[4.25rem]">
                     {faq.answer}
                   </div>
                 </div>
 
-                {index < faqs.length - 1 && <div className="border-b border-gray-300" />}
+                {index < faqs.length - 1 && <div className="border-b border-gray-200" />}
               </div>
             ))
           )}

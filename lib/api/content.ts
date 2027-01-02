@@ -19,4 +19,7 @@ export const getProductReviews = (productId: number | string, { limit = 50, offs
   readOr(NO_REVIEWS, `/api/product-reviews?productId=${encodeURIComponent(productId)}&published=true&limit=${limit}&offset=${offset}`);
 
 export const submitContactMessage = async (message: object) => (await send("POST", "/api/contact/messages", message)).data;
+/** Joins the newsletter. A personal welcome code comes by email when the offer runs. */
+export const joinNewsletter = (email: string) => send("POST", "/api/newsletter", { email }, {});
+export const leaveNewsletter = (token: string) => send("POST", "/api/newsletter/leave", { token }, {});
 export const createSupportTicket = async (ticket: object) => (await send("POST", "/api/support/tickets", ticket)).data;

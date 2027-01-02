@@ -19,7 +19,7 @@ export const WobbleCard = ({ children, className }: { children: ReactNode; class
       onMouseMove={lean}
       onMouseLeave={rest}
       className={cn(
-        "group relative mx-auto w-full overflow-hidden rounded-2xl bg-gray-900 shadow-lg transition-transform duration-100 ease-out motion-safe:[transform:translate3d(var(--x,0),var(--y,0),0)]",
+        "group relative mx-auto w-full overflow-hidden rounded-2xl bg-gray-900 transition-transform duration-100 ease-out motion-safe:[transform:translate3d(var(--x,0),var(--y,0),0)]",
         className
       )}
     >

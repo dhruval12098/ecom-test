@@ -8,7 +8,7 @@ import ApiService from "@/lib/api";
 import { formatPhone, isValidPhone, PHONE_HELP } from "@/lib/phone";
 
 const EMPTY = { name: "", email: "", phone: "", subject: "", message: "" };
-const box = "border border-black rounded-xl";
+const box = "border border-gray-400 rounded-xl";
 
 export default function ContactForm() {
   const [form, setForm] = useState(EMPTY);

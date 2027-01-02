@@ -10,13 +10,11 @@ interface Props {
 
 export default function CategoryCard({ title, href, imageUrl, color }: Props) {
   return (
-    <Link href={href} className="w-full max-w-[185px] mx-auto h-32 sm:h-44 md:h-56 bg-gray-200 rounded-md overflow-hidden flex flex-col">
-      <div className="w-full flex-1 min-h-[70%] rounded-md overflow-hidden" style={{ backgroundColor: color }}>
-        {imageUrl && <ProductImage src={imageUrl} alt="" sizes="(max-width: 639px) 25vw, 185px" className="rounded-md" />}
+    <Link href={href} className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition-colors hover:border-gray-400">
+      <div className="aspect-square w-full overflow-hidden" style={{ backgroundColor: color }}>
+        {imageUrl && <ProductImage src={imageUrl} alt="" sizes="(max-width: 639px) 33vw, 200px" className="transition-transform duration-300 motion-safe:group-hover:scale-105" />}
       </div>
-      <div className="px-2 sm:px-2.5 pt-1.5 pb-2 text-center">
-        <h3 className="text-black font-bold text-[10px] sm:text-xs md:text-sm leading-tight line-clamp-2">{title}</h3>
-      </div>
+      <h3 className="my-auto line-clamp-2 px-2 py-2.5 text-center text-xs font-semibold leading-tight text-gray-900 sm:text-sm">{title}</h3>
     </Link>
   );
 }

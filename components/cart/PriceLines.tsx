@@ -1,9 +1,8 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatCurrency } from "@/lib/currency";
-import { type Quote, taxLabel } from "@/lib/quote";
+import type { Quote } from "@/lib/quote";
 
 const Row = ({ label, children, isGreen = false }: { label: string; children: ReactNode; isGreen?: boolean }) => (
   <div className={`flex justify-between gap-3 text-sm ${isGreen ? "text-[#266000]" : "text-gray-600"}`}>
@@ -12,9 +11,9 @@ const Row = ({ label, children, isGreen = false }: { label: string; children: Re
   </div>
 );
 
-/** Subtotal, shipping, coupon and tax, exactly as the server will charge them. */
+/** Subtotal, shipping and coupon, exactly as the server will charge them. VAT is inside the prices, see TotalLine. */
 export default function PriceLines({ quote, subtotalLabel = "Subtotal" }: { quote: Quote; subtotalLabel?: string }) {
-  const { totals, taxes, delivery } = quote;
+  const { totals, delivery } = quote;
   const isShippingKnown = quote.is_pickup || Boolean(delivery?.allowed);
   return (
     <>
@@ -28,32 +27,26 @@ export default function PriceLines({ quote, subtotalLabel = "Subtotal" }: { quot
             -{formatCurrency(totals.discount_amount)}
           </Row>
         )}
-        <Row label={taxLabel(quote)}>{formatCurrency(totals.tax_amount)}</Row>
       </dl>
-      {taxes.length > 1 && (
-        <details className="group rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-700">
-          <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-gray-800">
-            VAT summary
-            <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />
-          </summary>
-          <dl className="mt-2 space-y-1">
-            {taxes.map(({ rate, amount }) => (
-              <div key={rate} className="flex justify-between">
-                <dt>VAT {rate.toFixed(2)}%</dt>
-                <dd className="font-semibold text-gray-900">{formatCurrency(amount)}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      )}
+      {totals.discount_amount > 0 && quote.coupon_note && <p className="mt-2 text-xs text-gray-600" data-testid="coupon-note">{quote.coupon_note}</p>}
     </>
   );
 }
 
+/** The VAT that is already in the total. With more than one rate, a line for each. */
+export const IncludedVat = ({ taxes }: { taxes: Quote["taxes"] }) => (
+  <div className="mt-1 space-y-0.5 text-xs text-gray-600" data-testid="included-vat">
+    {taxes.map(({ rate, amount }) => <p key={rate}>Including {formatCurrency(amount)} VAT ({rate}%)</p>)}
+  </div>
+);
+
 export const TotalLine = ({ quote }: { quote: Quote }) => (
-  <div className="flex justify-between border-t border-gray-200 pt-4 text-lg font-bold text-gray-900">
-    <span>Total</span>
-    <span data-testid="total">{formatCurrency(quote.totals.total_amount)}</span>
+  <div className="border-t border-gray-200 pt-4">
+    <div className="flex justify-between text-lg font-bold text-gray-900">
+      <span>Total</span>
+      <span data-testid="total">{formatCurrency(quote.totals.total_amount)}</span>
+    </div>
+    <IncludedVat taxes={quote.taxes} />
   </div>
 );
 

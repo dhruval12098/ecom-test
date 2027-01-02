@@ -11,7 +11,7 @@ export const generateStaticParams = () => [];
 
 const load = async ({ params }: Props) => {
   const parts = await params;
-  const category = findBySlug(await ApiService.getCategories(), parts.category);
+  const category = findBySlug(await ApiService.getCategoriesForCards(), parts.category);
   if (!category) notFound();
   if (parts.subcategory === "all") permanentRedirect(`/${category.slug}`);
   const sub = findBySlug(category.subcategories, parts.subcategory);

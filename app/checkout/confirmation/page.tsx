@@ -20,7 +20,7 @@ const WAIT_MS = 2000;
 const Page = ({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children?: ReactNode }) => (
   <main className="min-h-[70vh] bg-white">
     <div className="max-w-3xl mx-auto px-4 md:px-6 py-10 md:py-14">
-      <div className="bg-white border border-black rounded-3xl p-6 md:p-10 flex flex-col items-center gap-4 text-center">
+      <div className="bg-white border border-gray-200 rounded-3xl p-6 md:p-10 flex flex-col items-center gap-4 text-center">
         {icon}
         <div role="status">
           <h1 className="text-2xl md:text-3xl font-bold text-gray-900">{title}</h1>
@@ -43,7 +43,7 @@ const Waiting = () => (
   />
 );
 const dark = "bg-black text-white px-5 py-2 rounded-xl text-sm font-semibold";
-const light = "bg-white border border-black text-gray-900 px-5 py-2 rounded-xl text-sm font-semibold";
+const light = "bg-white border border-gray-300 text-gray-900 px-5 py-2 rounded-xl text-sm font-semibold";
 
 function Confirmation() {
   const orderId = Number(useSearchParams().get("orderId"));
@@ -137,7 +137,7 @@ function Confirmation() {
   }
 
   const facts = (
-    <div className="text-sm text-gray-700 bg-gray-50 border border-black rounded-2xl px-4 py-3">
+    <div className="text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3">
       <div>Order: <strong data-testid="order-number">{order.order_code || order.order_number || orderId}</strong></div>
       <div>Total: <strong>{formatCurrency(Number(order.total_amount) || 0)}</strong></div>
     </div>

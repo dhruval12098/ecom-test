@@ -3,11 +3,19 @@
 import { Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import ProductImage from "@/components/common/ProductImage";
 import ApiService from "@/lib/api";
-import { allProducts, mainVariant, type Product, productUrl, searchProducts } from "@/lib/catalog";
+import { isAvailable, mainVariant, productUrl } from "@/lib/catalog";
 import { formatCurrency } from "@/lib/currency";
+import { markFound } from "@/lib/find";
+import { type Searchable, searchShop, toSearchable } from "@/lib/shop-search";
+
+const LINE = "flex items-center border-b border-gray-100 px-4 hover:bg-green-50 focus:bg-green-50 focus:outline-none transition-colors";
+
+/** The name, with the letters that were typed in green. */
+const Marked = ({ name, query }: { name: string; query: string }) =>
+  markFound(name, query).map(({ text, isHit }, index) => (isHit ? <mark key={index} className="bg-transparent text-green-800 underline decoration-green-700/40 underline-offset-2">{text}</mark> : text));
 
 /** The search field in the header. Products load when someone starts to search, not with every page. */
 export default function SearchSuggestions() {
@@ -16,18 +24,23 @@ export default function SearchSuggestions() {
   const listId = useId();
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
-  const [products, setProducts] = useState<Product[] | null>(null);
+  const [shop, setShop] = useState<Searchable | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
-  const found = searchProducts(products ?? [], query).slice(0, 8);
-  const isShown = isOpen && Boolean(query.trim());
+  const text = query.trim().slice(0, 100);
+  const found = useMemo(() => (shop && text ? searchShop(shop, text) : null), [shop, text]);
+  const products = found?.products.slice(0, 7) ?? [];
+  const shelves = found?.shelves.slice(0, 3) ?? [];
+  const isShown = isOpen && Boolean(text);
+  const resultsUrl = `/search?q=${encodeURIComponent(text)}`;
 
   const load = () => {
-    if (products) return;
+    if (shop) return;
     setHasFailed(false);
-    ApiService.getCategories().then(
-      (categories) => {
-        setProducts(allProducts(categories));
-        setHasFailed(!categories.length);
+    Promise.all([ApiService.getCategoriesForCards(), ApiService.getSpecialCategoriesTree()]).then(
+      ([categories, meals]) => {
+        // Without an answer the next letter tries again.
+        if (categories.length) setShop(toSearchable([...categories, ...meals]));
+        else setHasFailed(true);
       },
       () => setHasFailed(true)
     );
@@ -41,22 +54,34 @@ export default function SearchSuggestions() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!query.trim()) {
+    if (!text) {
       box.current?.querySelector("input")?.focus();
       return;
     }
     setIsOpen(false);
-    router.push(`/search?q=${encodeURIComponent(query.trim())}`);
+    router.push(resultsUrl);
+  };
+
+  /** The arrow keys walk from the field through the list and back. */
+  const press = (event: KeyboardEvent) => {
+    if (event.key === "Escape") setIsOpen(false);
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (!step || !isShown) return;
+    const stops = [...(box.current?.querySelectorAll<HTMLElement>("input, [data-found]") ?? [])];
+    const at = stops.indexOf(document.activeElement as HTMLElement);
+    if (at < 0) return;
+    event.preventDefault();
+    stops[(at + step + stops.length) % stops.length].focus();
   };
 
   return (
     <div
-      className="relative"
+      className="sm:relative"
       ref={box}
-      onKeyDown={(event) => event.key === "Escape" && setIsOpen(false)}
+      onKeyDown={press}
       onBlur={(event) => event.relatedTarget && !box.current?.contains(event.relatedTarget) && setIsOpen(false)}
     >
-      <form action="/search" role="search" onSubmit={submit}>
+      <form action="/search" role="search" onSubmit={submit} className="relative">
         <input
           type="search"
           name="q"
@@ -72,44 +97,54 @@ export default function SearchSuggestions() {
           }}
           aria-label="Search for products"
           aria-controls={listId}
-          placeholder="Search for products"
-          className="w-full bg-gray-200 rounded-full px-6 py-3 text-sm outline-none focus:ring-2 focus:ring-green-700 pl-12"
+          placeholder="Search"
+          className="h-11 w-full rounded-full bg-gray-200 pl-9 pr-3 text-base outline-none focus:ring-2 focus:ring-green-700 sm:pl-12 sm:pr-6 sm:text-sm"
           autoComplete="off"
         />
-        <button type="submit" aria-label="Search" className="absolute left-2 top-1 p-2.5 text-gray-600">
+        <button type="submit" aria-label="Search" className="absolute left-0 top-0 flex h-11 w-9 items-center justify-center text-gray-600 sm:left-2">
           <Search className="h-5 w-5" aria-hidden />
         </button>
       </form>
 
       <div id={listId} aria-live="polite">
         {isShown && (
-          <div className="absolute z-50 mt-2 w-full bg-white shadow-xl rounded-lg border border-gray-200 max-h-96 overflow-y-auto">
-            {found.map((product) => {
+          <div className="absolute inset-x-4 top-full z-50 max-h-[70dvh] overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-xl sm:inset-x-0 sm:mt-2">
+            {found?.isClosest && <p className="border-b border-gray-100 px-4 py-2 text-xs text-gray-600">Nothing fits exactly. These come closest.</p>}
+            {shelves.map(({ key, name, note, href }) => (
+              <Link key={key} href={href} prefetch={false} data-found onClick={() => setIsOpen(false)} className={`${LINE} gap-3 py-3`}>
+                <Search className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+                <span className="min-w-0 flex-1 truncate font-medium text-gray-900"><Marked name={name} query={text} /></span>
+                <span className="max-w-[45%] shrink-0 truncate text-xs text-gray-600">{note}</span>
+              </Link>
+            ))}
+            {products.map((product) => {
               const variant = mainVariant(product);
               const discount = variant?.discountPercentage || product.discountPercentage;
               return (
-                <Link
-                  key={product.id}
-                  href={productUrl(product)}
-                  prefetch={false}
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center p-4 hover:bg-green-50 focus:bg-green-50 border-b border-gray-100 last:border-b-0 transition-colors"
-                >
-                  <span className="w-16 h-16 rounded-md overflow-hidden bg-gray-100 shrink-0 border border-gray-200">
-                    <ProductImage src={product.imageUrl} alt="" sizes="64px" />
+                <Link key={`${product.isSpecial ? "meal" : "product"} ${product.id}`} href={productUrl(product)} prefetch={false} data-found onClick={() => setIsOpen(false)} className={`${LINE} gap-3 py-2.5`}>
+                  <span className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-gray-200 bg-gray-100">
+                    <ProductImage src={product.imageUrl} alt="" sizes="48px" />
                   </span>
-                  <span className="ml-4 flex-1 min-w-0">
-                    <span className="block font-medium text-gray-900 truncate">{product.name}</span>
-                    <span className="block text-sm text-green-700 font-semibold mt-1">{formatCurrency(variant?.price ?? product.price)}</span>
-                    {product.weight && <span className="block text-xs text-gray-600 mt-1">{product.weight}</span>}
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 text-sm font-medium text-gray-900"><Marked name={product.name} query={text} /></span>
+                    <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-sm">
+                      <span className="font-semibold text-green-700">{formatCurrency(variant?.price ?? product.price)}</span>
+                      {product.weight && <span className="text-xs text-gray-600">{product.weight}</span>}
+                      {!isAvailable(product) && <span className="text-xs text-gray-600">Sold out</span>}
+                    </span>
                   </span>
-                  {discount && <span className="ml-2 bg-red-600 text-white text-xs font-bold px-2 py-1 rounded whitespace-nowrap">{discount}</span>}
+                  {discount && <span className="whitespace-nowrap rounded bg-red-600 px-2 py-1 text-xs font-bold text-white">{discount}</span>}
                 </Link>
               );
             })}
-            {!found.length && (
-              <p className="p-4 text-gray-600 text-center break-words">
-                {hasFailed ? "Search is not available right now. Please try again." : products ? <>No products found for &quot;{query}&quot;</> : "Loading suggestions..."}
+            {found && found.products.length > 0 && (
+              <Link href={resultsUrl} prefetch={false} data-found onClick={() => setIsOpen(false)} className={`${LINE} justify-center border-b-0 py-3 text-sm font-semibold text-green-800`}>
+                {found.products.length === 1 ? "See the result" : `See all ${found.products.length} results`}
+              </Link>
+            )}
+            {!products.length && !shelves.length && (
+              <p className="break-words p-4 text-center text-gray-600">
+                {hasFailed ? "Search is not available right now. Please try again." : shop ? <>No products found for &quot;{text}&quot;</> : "Loading suggestions..."}
               </p>
             )}
           </div>

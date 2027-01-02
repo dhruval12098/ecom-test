@@ -1,74 +1,59 @@
 import Image from 'next/image';
+import { card, section } from '@/components/ui/styles';
 import { FaLeaf, FaTruck, FaTags } from 'react-icons/fa';
 
 const advantages = [
   {
     id: 1,
-    icon: <FaLeaf className="text-green-800 text-3xl" />,
+    icon: <FaLeaf className="text-xl" />,
     title: 'Fresh & authentic Indian groceries',
     description: 'High-quality products from trusted brands',
   },
   {
     id: 2,
-    icon: <FaTruck className="text-green-800 text-3xl" />,
+    icon: <FaTruck className="text-xl" />,
     title: 'Fast delivery in Ghent',
     description: 'Same-day or next-day delivery available',
   },
   {
     id: 3,
-    icon: <FaTags className="text-green-800 text-3xl" />,
+    icon: <FaTags className="text-xl" />,
     title: 'Weekly deals & special offers',
     description: 'Save more on your favorite products',
   },
   {
     id: 4,
-    icon: <FaLeaf className="text-green-800 text-3xl" />,
+    icon: <FaLeaf className="text-xl" />,
     title: 'Fresh homemade meals (Tulsi Rasoi)',
     description: 'Ready-to-eat authentic Indian dishes',
   },
 ];
 
-const ShopAdvantages = () => {
-  return (
-    <div className="w-[95%] mx-auto border border-black rounded-3xl my-12 bg-white">
-      <div className="flex flex-col lg:flex-row gap-8">
-        <div className="flex-1 p-10">
-          <h2 className="text-4xl font-bold text-gray-800 mb-3">
-            Why shop at Tulsi Grocery?
-          </h2>
-          <p className="text-gray-600 mb-8 pb-8 border-b-2 border-gray-200">
-            Authentic Indian groceries delivered fast in Ghent
-          </p>
-
-          <div className="space-y-6">
+const ShopAdvantages = () => (
+  <section className={`draw-later ${section}`}>
+    <div className="mx-auto max-w-7xl px-4">
+      <div className={`${card} grid grid-cols-1 overflow-hidden lg:grid-cols-2`}>
+        <div className="p-5 sm:p-8">
+          <h2 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">Why shop at Tulsi Grocery?</h2>
+          <p className="mt-1 text-gray-600">Authentic Indian groceries delivered fast in Ghent</p>
+          <ul className="mt-5 space-y-4 border-t border-gray-200 pt-5">
             {advantages.map((item) => (
-              <div key={item.id} className="flex items-start gap-4">
-                <div className="flex-shrink-0">{item.icon}</div>
+              <li key={item.id} className="flex items-start gap-3">
+                <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#266000]/10 text-[#266000]">{item.icon}</span>
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-800">
-                    {item.title}
-                  </h3>
-                  <p className="text-gray-600 text-sm">{item.description}</p>
+                  <h3 className="font-semibold text-gray-900">{item.title}</h3>
+                  <p className="text-sm text-gray-600">{item.description}</p>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
-
-        <div className="flex-1 p-[10px] pr-[10px] pt-[10px] pb-[10px]">
-          <div className="rounded-2xl w-full overflow-hidden bg-gray-100 relative aspect-[4/3] sm:aspect-auto sm:min-h-[300px] lg:h-full">
-            <Image
-              fill
-              sizes="(min-width: 1024px) 45vw, 90vw"
-              src="/brands/discover.webp"
-              alt="Indian grocery store and fresh products"
-              className="object-cover"
-            />
-          </div>
+        <div className="relative aspect-[4/3] bg-gray-100 sm:aspect-[2/1] lg:aspect-auto">
+          <Image fill sizes="(min-width: 1024px) 640px, 100vw" src="/brands/discover.webp" alt="Indian grocery store and fresh products" className="object-cover" />
         </div>
       </div>
     </div>
-  );
-};
+  </section>
+);
 
 export default ShopAdvantages;

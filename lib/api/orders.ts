@@ -1,12 +1,16 @@
-import { getOrderHeaders, saveOrderPass } from "@/lib/apiAuth";
+import { getAuthHeaders, getOrderHeaders, saveOrderPass } from "@/lib/apiAuth";
 import type { Quote, QuoteRequest } from "@/lib/quote";
-import { type Data, forgetOwn, readOwn, send } from "./client";
+import { ApiError, type Data, forgetOwn, readAnswer, readOwn, send } from "./client";
 
 /** What this cart costs now, and what would stop the order. */
 export const getQuote = async (request: QuoteRequest): Promise<Quote> => (await send("POST", "/api/orders/quote", request, {})).data;
 
 export const createOrder = async (order: object): Promise<Data> => {
-  const { data } = await send("POST", "/api/orders", order).finally(forgetOwn);
+  const { data } = await send("POST", "/api/orders", order).catch(async (problem) => {
+    // The owner can try out the closed shop with a private link.
+    if (!(problem instanceof ApiError) || problem.code !== "closed") throw problem;
+    return readAnswer(await fetch("/api/preview/order", { method: "POST", headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) }, body: JSON.stringify(order) }));
+  }).finally(forgetOwn);
   saveOrderPass(data?.order?.id, data?.access_token);
   return data;
 };

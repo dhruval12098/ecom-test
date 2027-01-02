@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import ProductGrid from "@/components/catalog/ProductGrid";
 import { mainButton } from "@/components/ui/styles";
 import ApiService from "@/lib/api";
-import { allProducts, searchProducts } from "@/lib/catalog";
+import { searchShop, toSearchable } from "@/lib/shop-search";
 
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
 
@@ -15,7 +16,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function SearchPage(props: Props) {
   const query = await readQuery(props);
-  const results = searchProducts(allProducts(await ApiService.getCategories()), query);
+  const [categories, meals] = await Promise.all([ApiService.getCategoriesForCards(), ApiService.getSpecialCategoriesTree()]);
+  const { products, shelves, isClosest } = searchShop(toSearchable([...categories, ...meals]), query);
 
   return (
     <main className="min-h-screen bg-gray-50 fade-in">
@@ -33,7 +35,15 @@ export default async function SearchPage(props: Props) {
           />
           <button type="submit" className={mainButton}>Search</button>
         </form>
-        {query && <div className="mt-6"><ProductGrid products={results} /></div>}
+        {isClosest && <p className="mt-4 text-sm text-gray-600">Nothing fits exactly. These come closest.</p>}
+        {shelves.length > 0 && (
+          <nav aria-label="Categories found" className="mt-4 flex flex-wrap gap-2">
+            {shelves.slice(0, 6).map(({ key, name, href }) => (
+              <Link key={key} href={href} className="rounded-full border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:border-gray-900">{name}</Link>
+            ))}
+          </nav>
+        )}
+        {query && <div className="mt-6"><ProductGrid products={products} /></div>}
       </div>
     </main>
   );

@@ -1,6 +1,7 @@
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { section } from "@/components/ui/styles";
 import ContactForm from "@/components/content/ContactForm";
 import ShopMap from "@/components/content/ShopMap";
 import ApiService from "@/lib/api";
@@ -38,36 +39,36 @@ export default async function ContactPage() {
 
   return (
     <main className="min-h-screen bg-white fade-in">
-      <section className="py-20 px-6 text-center">
-        <h1 className="text-4xl font-bold text-gray-900 mb-6">Get in Touch</h1>
-        <p className="text-lg text-gray-600 leading-relaxed max-w-3xl mx-auto">
+      <section className={`px-4 text-center ${section}`}>
+        <h1 className="mb-3 text-3xl font-bold text-gray-900 md:text-4xl">Get in Touch</h1>
+        <p className="text-base text-gray-600 leading-relaxed max-w-3xl mx-auto">
           Have a question about our products or services? We&apos;re here to help! Reach out to us and we&apos;ll get back to you as soon as possible.
         </p>
       </section>
 
-      <section className="py-12 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <section className={`bg-gray-50 ${section}`}>
+        <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
           {cards.map(({ icon: Icon, title, lines }) => (
-            <div key={title} className="bg-white border border-black rounded-2xl p-6 hover:border-[#266000] transition-colors duration-300">
-              <div className="w-14 h-14 border border-black rounded-full flex items-center justify-center mb-4">
+            <div key={title} className="bg-white border border-gray-200 rounded-2xl p-5">
+              <div className="w-12 h-12 bg-[#266000]/10 rounded-2xl flex items-center justify-center mb-3">
                 <Icon className="h-6 w-6 text-[#266000]" aria-hidden />
               </div>
-              <h2 className="text-lg font-bold text-gray-900 mb-3">{title}</h2>
+              <h2 className="text-lg font-bold text-gray-900 mb-2">{title}</h2>
               {lines.map((line) => <p key={line} className="text-gray-600 text-sm leading-relaxed mb-1 break-words">{line}</p>)}
             </div>
           ))}
         </div>
       </section>
 
-      <section className="py-20">
-        <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-12">
+      <section className={section}>
+        <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-10">
           <div>
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Send Us a Message</h2>
-            <p className="text-gray-600 mb-8">Fill out the form below and our team will get back to you within 24 hours.</p>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2 sm:text-3xl">Send Us a Message</h2>
+            <p className="text-gray-600 mb-5">Fill out the form below and our team will get back to you within 24 hours.</p>
             <ContactForm />
           </div>
-          <div className="border border-black rounded-2xl p-8 self-start">
-            <h2 className="text-2xl font-bold text-gray-900 mb-6">Why Choose Tulsi?</h2>
+          <div className="border border-gray-200 rounded-2xl p-5 sm:p-6 self-start">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">Why Choose Tulsi?</h2>
             <ul className="space-y-4">
               {REASONS.map(([title, text]) => (
                 <li key={title} className="flex items-start gap-3">
@@ -83,20 +84,20 @@ export default async function ContactPage() {
         </div>
       </section>
 
-      <section className="py-20 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Visit Our Store</h2>
+      <section className={`bg-gray-50 ${section}`}>
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="text-center mb-4 sm:mb-6">
+            <h2 className="text-2xl font-bold text-gray-900 mb-2 sm:text-3xl">Visit Our Store</h2>
             <p className="text-gray-600 max-w-2xl mx-auto">Visit our store in Ghent. Our friendly staff is ready to help you find authentic Indian essentials.</p>
           </div>
           <ShopMap address={settings?.address?.trim() || place.join(", ")} />
         </div>
       </section>
 
-      <section className="py-16 px-6">
-        <div className="max-w-4xl mx-auto border border-black rounded-2xl p-12 text-center">
-          <h2 className="text-3xl font-bold text-gray-900 mb-4">Ready to Get Started?</h2>
-          <p className="text-gray-600 mb-8 max-w-2xl mx-auto">Join thousands of happy customers enjoying fresh, organic products delivered right to their doorstep.</p>
+      <section className={`px-4 ${section}`}>
+        <div className="max-w-4xl mx-auto border border-gray-200 rounded-2xl p-6 text-center sm:p-8">
+          <h2 className="text-2xl font-bold text-gray-900 mb-2 sm:text-3xl">Ready to Get Started?</h2>
+          <p className="text-gray-600 mb-5 max-w-2xl mx-auto">Join thousands of happy customers enjoying fresh, organic products delivered right to their doorstep.</p>
           <Link href="/" className={`${yellow} inline-block px-8 py-3`}>Start Shopping</Link>
         </div>
       </section>

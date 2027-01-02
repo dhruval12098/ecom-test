@@ -1,15 +1,18 @@
 'use client';
 
-import { type CSSProperties, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MapPin, ShoppingCart, User, ChevronDown, Menu } from 'lucide-react';
 import Link from 'next/link';
 import SearchSuggestions from '@/components/SearchSuggestions';
 import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/contexts/AuthContext';
 import ProductImage from '@/components/common/ProductImage';
+import AnnouncementBar, { type Announcement } from '@/components/layout/AnnouncementBar';
 import ShopLogo from '@/components/layout/ShopLogo';
 import MobileMenu from '@/components/layout/MobileMenu';
+import type { WelcomeOffer } from '@/components/welcome/WelcomePopup';
 import ApiService from '@/lib/api';
+import { DEALS } from '@/lib/catalog';
 
 interface Subcategory {
   id: number;
@@ -25,17 +28,21 @@ interface Category {
   image?: string | null;
   subcategories: Subcategory[];
   isSpecial?: boolean;
+  /** A page with its own address, such as Tulsi Deals. */
+  href?: string;
 }
 
 /** What every page needs at the top and the bottom. The server loads it once for all visitors. */
 export interface ShopMenu {
   categories: Category[];
   specialCategories: Category[];
-  announcement: { is_active?: boolean; message?: string; speed?: number; link_url?: string; link_text?: string } | null;
+  /** Whether any product has a discount now. */
+  hasDeals?: boolean;
+  welcome?: WelcomeOffer | null;
+  announcement: Announcement | null;
   settings: { logo_url?: string | null; [field: string]: unknown } | null;
 }
 
-const WELCOME = '🚚 Fast delivery in Ghent | Authentic Indian groceries | Fresh products available every weekend';
 const ICON = 'relative p-2 -m-2 hover:text-gray-600 transition-colors';
 
 export default function Header({ menu }: { menu: ShopMenu }) {
@@ -66,7 +73,11 @@ export default function Header({ menu }: { menu: ShopMenu }) {
     load().catch(() => {});
   }, [userId]);
 
-  const navCategories: Category[] = [...specialCategories, ...categories];
+  const navCategories: Category[] = [
+    ...(menu.hasDeals ? [{ id: 0, slug: 'tulsi-deals', subcategories: [], ...DEALS }] : []),
+    ...specialCategories,
+    ...categories
+  ];
   const totalRows = Math.ceil(navCategories.length / columnsPerRow);
   const displayedCategories = showAll ? navCategories : navCategories.slice(0, 12);
   // Two rows: 10 on a phone, 8 and 10 on a tablet, 12 on a computer. The style decides, so that the menu does not jump while loading.
@@ -83,38 +94,13 @@ export default function Header({ menu }: { menu: ShopMenu }) {
     if (window.innerWidth >= 640) setOpenDropdown(key);
   };
 
-  const message = announcement?.message || WELCOME;
-
   return (
     <>
       <header className="w-full font-sans">
-        {announcement?.is_active !== false && (
-          <div className="announcement-bar bg-[#173A00]">
-            <div className="announcement-marquee" style={{ '--marquee-duration': `${announcement?.speed || 20}s` } as CSSProperties}>
-              <div className="announcement-track">
-                {[0, 1].map((group) => (
-                  <div className="announcement-group" key={group}>
-                    {[0, 1, 2, 3].map((copy) => {
-                      // The text repeats to fill the bar. It is read aloud and reached by keyboard once.
-                      const isCopy = group + copy > 0;
-                      return (
-                        <div className="announcement-item" key={copy} aria-hidden={isCopy || undefined} inert={isCopy || undefined}>
-                          <span>{message}</span>
-                          {announcement?.link_url && announcement.link_text && (
-                            <a href={announcement.link_url} className="announcement-link">{announcement.link_text}</a>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
+        <AnnouncementBar announcement={announcement} />
 
         <div className="bg-white border-b">
-          <div className="max-w-7xl mx-auto px-4 py-3 sm:py-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 sm:flex-nowrap sm:gap-10">
+          <div className="max-w-7xl mx-auto px-4 py-3 sm:py-5 relative z-40 flex items-center gap-4 sm:gap-10">
             <Link href="/" className="shrink-0 h-12 sm:h-15">
               <ShopLogo src={menu.settings?.logo_url} />
             </Link>
@@ -125,10 +111,11 @@ export default function Header({ menu }: { menu: ShopMenu }) {
                 <div className="font-semibold">{deliveryLocation}</div>
               </div>
             </div>
-            <div className="order-last w-full sm:order-none sm:w-auto sm:flex-1 relative z-40">
+            {/* On a phone a short field next to the cart. Its list is as wide as the screen. */}
+            <div className="ml-auto min-w-0 max-w-48 flex-1 sm:ml-0 sm:max-w-none">
               <SearchSuggestions />
             </div>
-            <div className="flex items-center gap-6 text-gray-900">
+            <div className="flex shrink-0 items-center gap-5 text-gray-900 sm:gap-6">
               <Link href="/cart" aria-label={count ? `Cart, ${count} items` : 'Cart'} className={ICON}>
                 <ShoppingCart className="size-6 sm:size-5" aria-hidden />
                 {count > 0 && (
@@ -153,7 +140,7 @@ export default function Header({ menu }: { menu: ShopMenu }) {
             <div className="grid grid-cols-5 gap-x-3 gap-y-2 text-white text-[11px] font-medium sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-2 sm:text-[12px]">
               {displayedCategories.map((item, index) => {
                   const navKey = `${item.isSpecial ? "special:" : ""}${item.slug}`;
-                  const baseHref = item.isSpecial ? `/special/${item.slug}` : `/${item.slug}`;
+                  const baseHref = item.href ?? (item.isSpecial ? `/special/${item.slug}` : `/${item.slug}`);
                   return (
                     <div 
                       key={navKey}
@@ -172,9 +159,11 @@ export default function Header({ menu }: { menu: ShopMenu }) {
                         <span className="font-semibold whitespace-normal break-words text-center sm:text-left">
                           {item.name}
                         </span>
-                        <span className="hidden sm:inline-block">
-                          <ChevronDown size={10} />
-                        </span>
+                        {!item.href && (
+                          <span className="hidden sm:inline-block">
+                            <ChevronDown size={10} />
+                          </span>
+                        )}
                       </Link>
                       
                       {/* Dropdown Menu */}
@@ -225,7 +214,7 @@ export default function Header({ menu }: { menu: ShopMenu }) {
           </div>
         </nav>
       </header>
-      <MobileMenu isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
+      <MobileMenu hasDeals={Boolean(menu.hasDeals)} isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
     </>
   );
 }

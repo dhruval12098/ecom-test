@@ -14,18 +14,18 @@ const Footer = ({ settings }: { settings: Settings }) => {
   return (
     <footer className="bg-[#266000] text-white rounded-t-3xl">
       {/* Main Footer Content */}
-      <div className="w-full px-4 md:px-8 lg:px-16 py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+      <div className="w-full px-4 md:px-8 lg:px-16 py-8 md:py-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
           {/* Brand Section - Takes more space */}
           <div className="lg:col-span-4">
-            <h2 className="text-3xl font-bold mb-6">Tulsi | Indian Grocery</h2>
-            <p className="text-gray-100 text-sm leading-relaxed mb-8">
+            <h2 className="text-2xl font-bold mb-3">Tulsi | Indian Grocery</h2>
+            <p className="text-gray-100 text-sm leading-relaxed">
               Tulsi is a Belgium-based Indian grocery store bringing the taste of India to your kitchen.
             </p>
           </div>
 
           {/* Right Side - All other sections */}
-          <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-4 gap-8">
+          <div className="lg:col-span-8 grid grid-cols-2 md:grid-cols-4 gap-6">
             {/* Company Section */}
             <div>
               <h3 className="text-xl font-semibold mb-6">Company</h3>
@@ -123,7 +123,7 @@ const Footer = ({ settings }: { settings: Settings }) => {
               </ul>
               
               {/* Secure Payment Section */}
-              <div className="mt-8">
+              <div className="mt-5">
                 <h3 className="text-sm font-semibold mb-4">Pay securely with</h3>
                 <div className="flex gap-2 flex-wrap items-center">
                   <div className="bg-white rounded px-2.5 py-1.5">

@@ -1,7 +1,7 @@
 import { Heart, Leaf, Shield, Truck } from "lucide-react";
 import Link from "next/link";
 import ApiService from "@/lib/api";
-import { card, mainButton, plainButton } from "@/components/ui/styles";
+import { card, mainButton, plainButton, section } from "@/components/ui/styles";
 import ImageWithFallback from "@/components/about/ImageWithFallback";
 
 export const revalidate = 60;
@@ -60,14 +60,14 @@ export default async function AboutPage() {
 
   return (
     <main className="fade-in bg-white">
-      <section className={`${wide} grid grid-cols-1 items-center gap-10 py-10 md:py-16 lg:grid-cols-2 lg:gap-16`}>
+      <section className={`${wide} grid grid-cols-1 items-center gap-6 py-6 md:py-8 lg:grid-cols-2 lg:gap-12`}>
         <div>
           <h1 className="text-4xl font-bold tracking-tight text-gray-900 md:text-6xl">About Tulsi</h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-gray-600 md:text-lg">
             Tulsi is a Belgium-based Indian grocery store in Ghent, offering authentic Indian essentials and a friendly shopping experience.
             Shop in-store or online for spices, grains, snacks, and daily staples you trust.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/" className={`${mainButton} px-7 py-3.5`}>Start Shopping</Link>
             <Link href="/contact" className={`${plainButton} px-7 py-3.5`}>Contact Us</Link>
           </div>
@@ -77,8 +77,8 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section className="bg-gray-50 py-14 md:py-20">
-        <div className={`${wide} grid grid-cols-1 gap-6 lg:grid-cols-[1fr_2fr] lg:gap-16`}>
+      <section className={`bg-gray-50 ${section}`}>
+        <div className={`${wide} grid grid-cols-1 gap-6 lg:grid-cols-[1fr_2fr] lg:gap-12`}>
           <h2 className={title}>Our Story</h2>
           <div className="space-y-5 text-base leading-relaxed text-gray-700 md:text-lg">
             {storyContent.description.split(/\r?\n\s*\r?\n/).filter((paragraph) => paragraph.trim()).map((paragraph, index) => (
@@ -88,9 +88,9 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section className={`${wide} py-14 md:py-20`}>
+      <section className={`${wide} ${section}`}>
         <h2 className={title}>Our Core Values</h2>
-        <ul className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {VALUES.map(({ icon: Icon, title: name, text }) => (
             <li key={name}>
               <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#266000]/10 text-[#266000]"><Icon className="h-6 w-6" aria-hidden /></span>
@@ -102,10 +102,10 @@ export default async function AboutPage() {
       </section>
 
       {founders.length > 0 && (
-        <section className="bg-gray-50 py-14 md:py-20">
+        <section className={`bg-gray-50 ${section}`}>
           <div className={wide}>
             <h2 className={title}>Meet Our {founders.length === 1 ? "Founder" : "Founders"}</h2>
-            <ul className={`mt-10 grid grid-cols-1 gap-6 ${founders.length > 1 ? "lg:grid-cols-2" : ""}`}>
+            <ul className={`mt-5 grid grid-cols-1 gap-6 ${founders.length > 1 ? "lg:grid-cols-2" : ""}`}>
               {founders.map((founder: Person, index: number) => (
                 <li key={index} className={`${card} flex flex-col overflow-hidden sm:flex-row`}>
                   <div className="aspect-square w-full shrink-0 sm:aspect-auto sm:min-h-64 sm:w-64">
@@ -124,9 +124,9 @@ export default async function AboutPage() {
       )}
 
       {team.length > 0 && (
-        <section className={`${wide} py-14 md:py-20`}>
+        <section className={`${wide} ${section}`}>
           <h2 className={title}>Our Leadership Team</h2>
-          <ul className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {team.map((member: Person, index: number) => (
               <li key={index} className="flex gap-4">
                 <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl">
@@ -143,10 +143,10 @@ export default async function AboutPage() {
         </section>
       )}
 
-      <section className={`${wide} py-14 md:py-20`}>
-        <div className="rounded-3xl bg-[#266000] px-6 py-10 text-white md:px-12 md:py-14">
+      <section className={`${wide} ${section}`}>
+        <div className="rounded-3xl bg-[#266000] px-6 py-6 text-white md:px-10 md:py-8">
           <h2 className="text-2xl font-bold tracking-tight md:text-4xl">Our Impact</h2>
-          <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
+          <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
             {NUMBERS.map(([number, text]) => (
               <div key={text} className="flex flex-col-reverse justify-end">
                 <dt className="mt-1 text-sm text-green-100">{text}</dt>

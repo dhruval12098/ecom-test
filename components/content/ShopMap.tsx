@@ -10,7 +10,7 @@ export default function ShopMap({ address }: { address: string }) {
   const isShown = useConsent()?.external || isAsked;
   const query = encodeURIComponent(address);
   return (
-    <div className="border border-black rounded-2xl overflow-hidden bg-white h-[260px] sm:h-[450px]">
+    <div className="border border-gray-200 rounded-2xl overflow-hidden bg-white h-[260px] sm:h-[450px]">
       {isShown ? (
         <iframe
           src={`https://www.google.com/maps?q=${query}&output=embed`}

@@ -89,7 +89,7 @@ export default function FinishPayment({ orderId }: { orderId: number }) {
                 ))}
               </ul>
               <p className="mb-6 flex justify-between text-lg font-semibold text-gray-900 border-t border-gray-300 pt-3">
-                <span>Total (delivery and tax included)</span>
+                <span>Total (delivery and VAT included)</span>
                 <span data-testid="total">{formatCurrency(Number(order.total_amount))}</span>
               </p>
               <PaymentNotes isOnline />

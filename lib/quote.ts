@@ -28,6 +28,8 @@ export interface Quote {
   is_mixed: boolean;
   items: QuoteItem[];
   coupon: { code: string } | null;
+  /** What the code does not work on, in words. */
+  coupon_note: string | null;
   delivery: {
     allowed: boolean;
     free_from: number | null;
@@ -44,6 +46,8 @@ export interface Quote {
 export interface QuoteRequest {
   items: Array<{ product_id: number; variant_id: number | null; product_type: "normal" | "special"; quantity: number }>;
   coupon_code?: string | null;
+  /** For a code that belongs to one person or to a first order. */
+  customer_email?: string | null;
   address?: { address_country?: string; address_city?: string; address_postal_code?: string } | null;
 }
 
@@ -87,9 +91,6 @@ export const blockerOf = (quote: Quote): { code: string; message: string } | nul
   const leftOut = new Set(quote.items.filter((item) => !item.available).map((item) => item.problem));
   return quote.problems.find((problem) => !leftOut.has(problem.message)) ?? null;
 };
-
-export const taxLabel = (quote: Quote) =>
-  quote.taxes.length === 1 ? `Tax (VAT ${quote.taxes[0].rate}%)` : quote.taxes.length ? "Tax (mixed rates)" : "Tax (VAT)";
 
 /** Keeps the price overview of this cart up to date. */
 export const useQuote = (request: QuoteRequest, wait = 200) => {

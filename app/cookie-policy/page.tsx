@@ -13,15 +13,16 @@ const STORED = [
   { names: "sb-…-auth-token, tulsi_forget_login", why: "Keeps you logged in, if you have an account", time: "Until you log out, or until you close the tab without “Remember me”" },
   { names: "tulsi_last_auth_method, tulsi_pending_auth_method", why: "Shows how you logged in last time", time: "Until you clear your browser" },
   { names: "tulsi_order_passes, tulsi_guest_pass, cartOrder, orderRequest", why: "Lets you open an order you placed without an account, and prevents ordering twice", time: "48 hours at most, or until you close the tab" },
+  { names: "tulsi_welcome_until", why: "Remembers that you closed the welcome offer, or joined", time: "30 days after closing it, or until you clear your browser after joining" },
   { names: "tulsi_consent", why: "Remembers your cookie choice", time: "6 months" }
 ];
 const cell = "border border-gray-300 p-3 text-left align-top";
 
 export default function CookiePolicyPage() {
   return (
-    <main className="min-h-screen bg-white py-12 fade-in">
+    <main className="min-h-screen bg-white py-6 md:py-10 fade-in">
       <div className="max-w-4xl mx-auto px-6 space-y-6 text-gray-700">
-        <h1 className="text-4xl font-bold text-gray-900 text-center mb-10">Cookie Policy</h1>
+        <h1 className="text-3xl font-bold text-gray-900 text-center md:text-4xl">Cookie Policy</h1>
         <p>Our shop keeps a few things in your browser so that it works. We do not use advertising or tracking cookies, and we do not sell your data.</p>
         <h2 className="text-2xl font-bold text-gray-900">Necessary</h2>
         <p>These need no permission, because the shop does not work without them. They stay in your browser&apos;s own storage.</p>

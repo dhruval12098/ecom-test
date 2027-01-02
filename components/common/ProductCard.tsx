@@ -75,7 +75,7 @@ export default function ProductCard({ product }: { product: Product }) {
       <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
         <h3 className="line-clamp-2 min-h-[2.5rem] break-words text-sm font-medium leading-5 text-gray-900">
           {/* The link covers the whole card. The cart button lies above it. */}
-          <Link href={productUrl(product)} className="outline-none after:absolute after:inset-0">
+          <Link href={`${productUrl(product)}${product.shownVariantId ? `?variant=${product.shownVariantId}` : ""}`} className="outline-none after:absolute after:inset-0">
             {title}
           </Link>
         </h3>

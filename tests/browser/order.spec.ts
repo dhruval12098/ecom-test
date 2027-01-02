@@ -53,7 +53,9 @@ test('from the shop to a cash order', async ({ page }) => {
   await summary.getByRole('button', { name: 'Check' }).click();
   await expect(summary.getByText('Free shipping above €25.00 for your area.')).toBeVisible();
   await expect(summary.getByText('Add €5.00 more for free shipping')).toBeVisible();
-  await expect(summary.getByTestId('total')).toHaveText('€23.70');
+  await expect(summary.getByTestId('total')).toHaveText('€22.50');
+  // VAT is inside the price: shown below the total, never added to it.
+  await expect(summary.getByTestId('included-vat')).toHaveText('Including €1.13 VAT (6%)');
   await summary.getByRole('link', { name: 'Proceed to Checkout' }).click();
 
   await fillPersonal(page);
@@ -66,7 +68,7 @@ test('from the shop to a cash order', async ({ page }) => {
   await accept(page);
   await expect(page.getByText('Korenmarkt 5, 9000 Gent, Belgium')).toBeVisible();
   await expect(page.getByText('Instructions: Ring twice')).toBeVisible();
-  await expect(page.getByTestId('total')).toHaveText('€23.70');
+  await expect(page.getByTestId('total')).toHaveText('€22.50');
   await next(page, /Continue to Payment/);
   await page.getByLabel(/Cash on Delivery/).check();
   await page.getByRole('button', { name: 'Place Order' }).dblclick();
@@ -78,7 +80,7 @@ test('from the shop to a cash order', async ({ page }) => {
     customer_name: 'Nina Guest', customer_phone: '+32 470 12 34 56', address_street: 'Korenmarkt', address_house: '5',
     company_name: 'Tea bv', vat_number: 'BE0123456789', delivery_notes: 'Ring twice', marketing_consent: true, status: 'Pending'
   });
-  expect(Number(orders[0].total_amount)).toBe(23.7);
+  expect(Number(orders[0].total_amount)).toBe(22.5);
   await expect(page.getByTestId('order-number')).toHaveText(orders[0].order_code);
   expect(await cartOf(page)).toEqual([]);
 
@@ -141,18 +143,18 @@ test('coupon: wrong, right, removed; and used once', async ({ page }) => {
   await code.fill('ten');
   await code.press('Enter');
   await expect(page.getByText('Applied: TEN')).toBeVisible();
-  await expect(page.getByTestId('total')).toHaveText('€21.58');
+  await expect(page.getByTestId('total')).toHaveText('€20.50');
   await page.getByRole('button', { name: 'Remove' }).click();
-  await expect(page.getByTestId('total')).toHaveText('€23.70');
+  await expect(page.getByTestId('total')).toHaveText('€22.50');
   await code.fill('TEN');
   await page.getByRole('button', { name: 'Apply' }).click();
-  await expect(page.getByTestId('total')).toHaveText('€21.58');
+  await expect(page.getByTestId('total')).toHaveText('€20.50');
   await next(page, /Continue to Payment/);
   await page.getByLabel(/Cash on Delivery/).check();
   await next(page, /Place Order/);
   await expect(page.getByRole('heading', { name: 'Order Confirmed!' })).toBeVisible();
   expect((await practice.row('coupons', 1))!.used_count).toBe(1);
-  expect(Number((await lastOrder()).total_amount)).toBe(21.58);
+  expect(Number((await lastOrder()).total_amount)).toBe(20.5);
 });
 
 test('card: paid', async ({ page }) => {
@@ -233,10 +235,10 @@ test('a price that changed in the meantime is never charged silently', async ({ 
   await next(page, /Place Order/);
   await toast(page, 'Failed to place order');
   expect(await practice.rows('orders')).toHaveLength(count);
-  await expect(page.getByTestId('total')).toHaveText('€27.94');
+  await expect(page.getByTestId('total')).toHaveText('€26.50');
   await next(page, /Place Order/);
   await expect(page.getByRole('heading', { name: 'Order Confirmed!' })).toBeVisible();
-  expect(Number((await lastOrder()).total_amount)).toBe(27.94);
+  expect(Number((await lastOrder()).total_amount)).toBe(26.5);
 });
 
 test('sold out while ordering', async ({ page }) => {
@@ -288,7 +290,7 @@ test('meals: pick up, no delivery costs, never with groceries', async ({ page })
   await expect(page.getByLabel('Street Name')).toHaveCount(0);
   await accept(page);
   await next(page, /Continue to Payment/);
-  await expect(page.getByTestId('total')).toHaveText('€15.37');
+  await expect(page.getByTestId('total')).toHaveText('€14.50');
   await page.getByLabel(/Cash on Delivery/).check();
   await next(page, /Place Order/);
   await expect(page.getByRole('heading', { name: 'Order Confirmed!' })).toBeVisible();
@@ -304,11 +306,11 @@ test('the order and its total stand next to every step', async ({ page }) => {
   await expect(side.getByText(/Shipping is added/)).toBeVisible();
   await fillPersonal(page);
   await fillAddress(page);
-  await expect(side.getByTestId('total')).toHaveText('€23.70');
+  await expect(side.getByTestId('total')).toHaveText('€22.50');
   await expect(side.getByText(/Shipping is added/)).toHaveCount(0);
   await accept(page);
   await next(page, /Continue to Payment/);
-  await expect(side.getByTestId('total')).toHaveText('€23.70');
+  await expect(side.getByTestId('total')).toHaveText('€22.50');
   await expect(page.getByTestId('total')).toHaveCount(1);
 });
 
@@ -381,7 +383,7 @@ test.describe('on a phone', () => {
     await accept(page);
     await fits();
     await next(page, /Continue to Summary/);
-    await expect(page.getByTestId('total')).toHaveText('€23.70');
+    await expect(page.getByTestId('total')).toHaveText('€22.50');
     await fits();
     await next(page, /Continue to Payment/);
     await page.getByLabel(/Cash on Delivery/).check();

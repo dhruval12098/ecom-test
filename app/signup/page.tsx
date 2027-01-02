@@ -17,6 +17,7 @@ export default function SignupPage() {
   const { user, loading } = useAuth();
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
   const [hasAgreed, setHasAgreed] = useState(false);
+  const [wantsNews, setWantsNews] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
@@ -39,7 +40,7 @@ export default function SignupPage() {
     const profile = { full_name: form.name.trim(), phone: formatPhone(form.phone) };
     try {
       // Kept with the login too, so the profile is complete even when the email is confirmed later.
-      const { data, error: refusal } = await supabase.auth.signUp({ email, password: form.password, options: { data: profile } });
+      const { data, error: refusal } = await supabase.auth.signUp({ email, password: form.password, options: { data: { ...profile, wants_news: wantsNews } } });
       if (refusal) return setError(refusal.message);
       if (!data.session) return setInfo("Almost done. We sent you an email: open the link in it to confirm your account.");
       await ApiService.upsertCustomer({ ...profile, email });
@@ -67,6 +68,10 @@ export default function SignupPage() {
             I agree to the <Link href="/terms-and-conditions" target="_blank" className="text-black font-semibold underline">Terms</Link> and{" "}
             <Link href="/privacy-policy" target="_blank" className="text-black font-semibold underline">Privacy Policy</Link>.
           </label>
+        </div>
+        <div className="flex items-start gap-2 text-sm text-gray-600">
+          <input id="wants-news" type="checkbox" checked={wantsNews} onChange={(event) => setWantsNews(event.target.checked)} className="mt-1 w-4 h-4" />
+          <label htmlFor="wants-news">Email me news and offers (optional, you can stop at any time).</label>
         </div>
         <SubmitButton disabled={isBusy}>{isBusy ? "Creating..." : "Create account"}</SubmitButton>
       </form>

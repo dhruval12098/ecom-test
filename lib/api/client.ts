@@ -17,7 +17,7 @@ export class ApiError extends Error {
   }
 }
 
-const readAnswer = async (response: Response): Promise<Data> => {
+export const readAnswer = async (response: Response): Promise<Data> => {
   const answer = await response.json().catch(() => null);
   if (response.ok) return answer;
   throw new ApiError(answer?.error || answer?.message || GENERAL_ERROR, response.status, answer?.code || "refused");

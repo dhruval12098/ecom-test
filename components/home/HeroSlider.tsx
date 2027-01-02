@@ -71,10 +71,10 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
       onMouseLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
       onBlur={() => setIsPaused(false)}
-      className="w-full min-h-[70vh] sm:h-screen flex flex-col justify-center items-center bg-white"
+      className="flex w-full flex-col items-center bg-white pt-3 sm:pt-4"
     >
       <div
-        className="relative w-[98%] h-[70vh] sm:h-[90%] mt-3 sm:mt-0 rounded-2xl sm:rounded-[28px] overflow-hidden bg-gray-100"
+        className="relative w-[98%] h-[60vh] sm:h-[80vh] rounded-2xl sm:rounded-[28px] overflow-hidden bg-gray-100"
         onTouchStart={(event) => (touchStart.current = event.touches[0].clientX)}
         onTouchEnd={onTouchEnd}
       >
@@ -105,7 +105,7 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
         )}
       </div>
       {count > 1 && (
-        <div className="mt-4 flex items-center">
+        <div className="mt-2 flex items-center">
           {slides.map((slide, index) => (
             <button
               key={slide.id}

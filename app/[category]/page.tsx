@@ -12,7 +12,7 @@ export const generateStaticParams = () => [];
 
 const load = async ({ params }: Props) => {
   const { category: part } = await params;
-  const category = findBySlug(await ApiService.getCategories(), part);
+  const category = findBySlug(await ApiService.getCategoriesForCards(), part);
   if (!category) notFound();
   return { category, part };
 };

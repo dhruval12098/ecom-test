@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import Header, { type ShopMenu } from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import CookieBanner from "@/components/consent/CookieBanner";
+import WelcomePopup from "@/components/welcome/WelcomePopup";
 
 const HIDE_ON = ["/login", "/signup"];
 
@@ -18,6 +19,7 @@ export default function SiteChrome({ children, menu }: { children: React.ReactNo
       {children}
       {!hideChrome && <Suspense><Footer settings={menu.settings} /></Suspense>}
       <CookieBanner />
+      <WelcomePopup offer={menu.welcome} />
     </>
   );
 }

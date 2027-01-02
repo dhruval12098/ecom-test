@@ -5,7 +5,7 @@ import { siteUrl } from "@/lib/site";
 
 export const revalidate = 3600;
 
-const FIXED = ["", "/about", "/contact", "/reviews", "/support", "/faq", "/privacy-policy", "/terms-and-conditions", "/shipping-delivery-policy", "/returns", "/cookie-policy"];
+const FIXED = ["", "/about", "/contact", "/reviews", "/support", "/faq", "/privacy-policy", "/terms-and-conditions", "/shipping-delivery-policy", "/returns", "/cookie-policy", "/tulsi-deals"];
 
 const pagesOf = (categories: Category[], start = "") =>
   categories.flatMap((category) => [
@@ -14,7 +14,7 @@ const pagesOf = (categories: Category[], start = "") =>
   ]);
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [categories, meals] = await Promise.all([ApiService.getCategories(), ApiService.getSpecialCategoriesTree()]);
+  const [categories, meals] = await Promise.all([ApiService.getCategoriesForCards(), ApiService.getSpecialCategoriesTree()]);
   const paths = new Set([...FIXED, ...pagesOf(categories), ...pagesOf(meals, "/special")]);
   return [...paths].map((path) => ({ url: `${siteUrl}${path}` }));
 }

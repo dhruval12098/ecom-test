@@ -192,7 +192,7 @@ test('sign up: a wrong phone number is explained, then the account is made with 
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByLabel('Name')).toBeFocused();
   await page.getByLabel('Name').fill('New Person');
-  await page.getByLabel('Email').fill('new@mail.test');
+  await page.getByLabel('Email', { exact: true }).fill('new@mail.test');
   await page.getByLabel('Phone').fill('12');
   await page.getByLabel('Password', { exact: true }).fill('Shopper-456');
   await page.getByLabel(/I agree/).check();

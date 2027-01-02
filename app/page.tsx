@@ -10,6 +10,7 @@ import PictureCard from "@/components/home/PictureCard";
 import ShopAdvantages from "@/components/home/ShopAdvantages";
 import WelcomeSection from "@/components/home/WelcomeSection";
 import ReviewCardsSection from "@/components/reviews/ReviewCardsSection";
+import { card, section as gap, sectionTitle } from "@/components/ui/styles";
 import ApiService from "@/lib/api";
 import type { Data } from "@/lib/api/client";
 import { allProducts, type Product } from "@/lib/catalog";
@@ -41,6 +42,8 @@ const DEFAULT_SECTIONS: Section[] = [
   { section_key: "best_deal", title: "Best Deals", type: "products" },
   { section_key: "new_arrivals", title: "New Arrivals", type: "products" }
 ];
+/** Cards side by side. A row that is not full stands in the middle, under its title. */
+const row = "flex flex-wrap justify-center gap-3 md:gap-4";
 const TILE_COLORS = ["#9ca308", "#6b0f6b", "#007a4d", "#8b0000", "#1b0b4f"];
 
 /** The products the admin chose for a section. With a chosen variant, the card shows only that one. */
@@ -59,7 +62,7 @@ export default async function HomePage() {
   const [slides, offers, categories, meals, definitions, reviews, settings] = await Promise.all([
     ApiService.getHeroSlides(),
     ApiService.getTrends(),
-    ApiService.getCategories(),
+    ApiService.getCategoriesForCards(),
     ApiService.getSpecialCategories(),
     ApiService.getHomepageSectionDefs(),
     ApiService.getPublicReviews({ limit: 9 }),
@@ -111,13 +114,12 @@ export default async function HomePage() {
           linkUrl: slide.link_url || slide.button_link
         }))}
       />
-      <div className="h-10 sm:h-14 md:h-24" />
 
       {tiles.length > 0 && (
-        <section className="w-full py-10 sm:py-14 md:py-16">
-          <div className="max-w-6xl mx-auto px-3 sm:px-6 md:px-8 lg:px-10">
-            <h2 className="text-4xl font-bold mb-10 text-center text-black">Shop By Category</h2>
-            <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5 sm:gap-1 md:gap-3">
+        <section className={gap}>
+          <div className="mx-auto max-w-7xl px-4">
+            <h2 className={sectionTitle}>Shop By Category</h2>
+            <div className={`${row} *:w-[calc((100%-1.5rem)/3)] sm:*:w-[calc((100%-2.25rem)/4)] md:*:w-[calc((100%-4rem)/5)] lg:*:w-[calc((100%-6rem)/7)]`}>
               {tiles.map((tile, index) => (
                 <Suspense key={tile.href}>
                   <CategoryCard
@@ -136,8 +138,8 @@ export default async function HomePage() {
       {sections
         .filter((section) => section.type === "banner" || section.products.length)
         .map((section) => (
-          <section key={section.section_key} className="draw-later w-full py-10 sm:py-14 md:py-20">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-10">
+          <section key={section.section_key} className={`draw-later ${gap}`}>
+            <div className="mx-auto max-w-7xl px-4">
               {section.type === "banner" ? (
                 <PictureCard
                   title={section.title}
@@ -148,8 +150,8 @@ export default async function HomePage() {
                 />
               ) : (
                 <>
-                  <h2 className="text-4xl font-bold mb-10 text-center text-black">{section.title}</h2>
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-2 md:gap-2.5 lg:gap-x-5 lg:gap-y-5">
+                  <h2 className={sectionTitle}>{section.title}</h2>
+                  <div className={`${row} *:w-[calc((100%-0.75rem)/2)] sm:*:w-[calc((100%-1.5rem)/3)] md:*:w-[calc((100%-2rem)/3)] lg:*:w-[calc((100%-3rem)/4)] xl:*:w-[calc((100%-4rem)/5)]`}>
                     {section.products.map((product, index) => (
                       <Suspense key={`${product.id}-${index}`}><ProductCard product={product} /></Suspense>
                     ))}
@@ -161,14 +163,14 @@ export default async function HomePage() {
         ))}
 
       {offers.length > 0 && (
-        <section className="draw-later w-full py-10 sm:py-14 md:py-20 bg-gray-50">
-          <div className="max-w-7xl mx-auto px-6">
-            <h2 className="text-4xl font-bold mb-10 text-center text-black">Current offers</h2>
-            <div className="space-y-6">
-              {toPairs<Data>(offers).map((pair, row) => (
-                <div key={pair[0].id} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <section className={`draw-later bg-gray-50 ${gap}`}>
+          <div className="mx-auto max-w-7xl px-4">
+            <h2 className={sectionTitle}>Current offers</h2>
+            <div className="space-y-3 md:space-y-4">
+              {toPairs<Data>(offers).map((pair, line) => (
+                <div key={pair[0].id} className="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
                   {pair.map((offer, index) => {
-                    const isWide = index === row % 2;
+                    const isWide = index === line % 2;
                     return (
                       <PictureCard
                         key={offer.id}
@@ -188,9 +190,9 @@ export default async function HomePage() {
         </section>
       )}
 
-        <section className="draw-later w-full py-10 sm:py-14 md:py-16 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 md:px-12 lg:px-16">
-            <h2 className="text-4xl font-bold mb-8 sm:mb-10 text-center text-black">
+        <section className={`draw-later ${gap}`}>
+          <div className="mx-auto max-w-7xl px-4">
+            <h2 className={sectionTitle}>
               Customer Reviews
             </h2>
             {reviews.reviews.length > 0 ? (
@@ -200,7 +202,7 @@ export default async function HomePage() {
                 No reviews yet.
               </div>
             )}
-            <div className="mt-6 sm:mt-8 text-center">
+            <div className="mt-4 text-center sm:mt-6">
               <Link
                 href="/reviews"
                 className="inline-flex items-center justify-center rounded-lg bg-[#266000] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1f4f00] transition-colors"
@@ -212,14 +214,10 @@ export default async function HomePage() {
         </section>
 
         {/* ================= PARTNERSHIP BRANDS SECTION ================= */}
-        <section className="draw-later w-full py-16 bg-white">
-          <div className="w-full h-px bg-gray-300 mb-10"></div>
-
-          <div className="max-w-7xl mx-auto px-6">
-            <h2 className="text-4xl font-bold mb-10 text-center text-black">
-              Partnership Brands
-            </h2>
-
+        <section className={`draw-later ${gap}`}>
+          <div className="mx-auto max-w-7xl px-4">
+            <h2 className={sectionTitle}>Partnership Brands</h2>
+            <div className={`${card} py-5`}>
             <LogoLoop
               logos={[
                 { src: "/brands/brahmins-logo.png", name: "Brahmins" },
@@ -233,20 +231,14 @@ export default async function HomePage() {
                 { src: "/brands/parachute-logo.jpg", name: "Parachute" },
               ]}
             />
+            </div>
           </div>
-
-          <div className="w-full h-px bg-gray-300 mt-10"></div>
         </section>
 
         <Suspense><ShopAdvantages /></Suspense>
 
-        <section className="draw-later w-full border-black py-10 bg-white">
-          <Suspense><WelcomeSection /></Suspense>
-        </section>
-
-        <section className="draw-later border-black py-10 bg-white">
-          <Suspense><FAQ /></Suspense>
-        </section>
+        <Suspense><WelcomeSection /></Suspense>
+        <Suspense><FAQ /></Suspense>
     </main>
   );
 }

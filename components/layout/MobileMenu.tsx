@@ -1,10 +1,11 @@
 "use client";
 
 import {
-  ChevronRight, FileText, Heart, HelpCircle, Home, Info, Phone, RotateCcw, Shield, ShoppingCart, Star, User, X
+  ChevronRight, FileText, Flame, Heart, HelpCircle, Home, Info, Phone, RotateCcw, Shield, ShoppingCart, Star, User, X
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { DEALS } from "@/lib/catalog";
 
 const LINKS = [
   { name: "Home", href: "/", icon: Home },
@@ -20,8 +21,11 @@ const LINKS = [
   { name: "Terms & Conditions", href: "/terms-and-conditions", icon: FileText }
 ];
 
+const [HOME, ...OTHERS] = LINKS;
+const DEALS_LINK = { name: "Tulsi Deals", href: DEALS.href, icon: Flame };
+
 /** The browser's own dialog keeps the keyboard inside the menu and closes it with Escape. */
-export default function MobileMenu({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+export default function MobileMenu({ isOpen, hasDeals, onClose }: { isOpen: boolean; hasDeals: boolean; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -49,7 +53,7 @@ export default function MobileMenu({ isOpen, onClose }: { isOpen: boolean; onClo
           </button>
         </div>
         <nav aria-label="Pages" className="flex-1 overflow-y-auto overscroll-contain p-6 space-y-2">
-          {LINKS.map(({ name, href, icon: Icon }) => (
+          {(hasDeals ? [HOME, DEALS_LINK, ...OTHERS] : LINKS).map(({ name, href, icon: Icon }) => (
             <Link
               key={name}
               href={href}

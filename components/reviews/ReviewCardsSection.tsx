@@ -23,7 +23,7 @@ export function ReviewCard({ review }: { review: PublicReview }) {
     .toUpperCase();
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-[#fbfbf7] p-3.5 shadow-sm h-full w-full min-h-[171px] flex flex-col">
+    <div className="rounded-2xl border border-gray-200 bg-[#fbfbf7] p-4 h-full w-full min-h-[171px] flex flex-col">
       <div className="flex items-center gap-3 mb-3">
         <div className="w-10 h-10 rounded-full bg-[#E7F1E7] flex items-center justify-center text-xs font-bold text-[#173A00] border border-white shadow">
           {initials}
@@ -43,7 +43,7 @@ export function ReviewCard({ review }: { review: PublicReview }) {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl p-3 border border-gray-100 shadow-sm mt-auto">
+      <div className="bg-white rounded-xl p-3 border border-gray-100 flex-1">
         <p className="text-xs text-gray-700 leading-relaxed line-clamp-3">
           {review.review_text || "No review text."}
         </p>
@@ -105,7 +105,7 @@ export default function ReviewCardsSection({
           )}
         </div>
 
-        <div className="hidden sm:grid sm:[grid-template-columns:repeat(2,minmax(288px,324px))] lg:[grid-template-columns:repeat(3,minmax(288px,324px))] justify-center gap-2 lg:gap-2.5">
+        <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
           {reviews.map((review) => (
             <div key={review.id}>
                 <ReviewCard review={review} />
@@ -117,7 +117,7 @@ export default function ReviewCardsSection({
   }
 
   return (
-    <div className="grid grid-cols-1 sm:[grid-template-columns:repeat(2,minmax(288px,324px))] lg:[grid-template-columns:repeat(3,minmax(288px,324px))] justify-center gap-2 lg:gap-2.5">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
       {reviews.map((review) => (
         <ReviewCard key={review.id} review={review} />
       ))}

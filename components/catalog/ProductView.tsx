@@ -59,7 +59,7 @@ export default function ProductView({ product, crumbs, reviews, plan, related }:
       <Breadcrumb crumbs={[...crumbs, { name: product.name, href: url }]} />
       <ProductDetailsClient product={product} reviews={reviews} initialPlan={plan} />
       {related.length > 0 && (
-        <section aria-labelledby="related" className="mx-auto max-w-7xl px-4 pb-14">
+        <section aria-labelledby="related" className="mx-auto max-w-7xl px-4 pb-8">
           <h2 id="related" className="mb-5 text-xl font-bold text-gray-900 md:text-2xl">You may also like</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-5">
             {related.map((other) => (

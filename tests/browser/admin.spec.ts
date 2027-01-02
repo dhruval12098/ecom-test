@@ -124,13 +124,15 @@ test('delivery fee, tax, coupon and stock from the admin are used in the next or
   expect(Number(first.order.shipping_fee)).toBe(2.5);
 
   await send('PUT', `delivery-zones/${zone.id}`, { ...zone, delivery_fee: 4 });
-  await send('PUT', 'settings', { tax_rate: 21 });
+  await send('PUT', 'products/1', { ...PRODUCT, name: 'Rice', imageUrl: null, vatRateId: 3 });
   await send('POST', 'coupons', { code: 'NEWYEAR', discountType: 'fixed', discountValue: 2, expiryDate: '2099-01-01T00:00:00Z', usageLimit: 1, status: 'active' });
   const second = await order(page, { coupon_code: 'NEWYEAR' });
   expect(second.ok, second.text).toBe(true);
   expect(Number(second.order.shipping_fee)).toBe(4);
   expect(Number(second.order.discount_amount)).toBe(2);
+  // Another VAT rate changes the VAT inside the price, not what the customer pays.
   expect(Number(second.order.tax_amount)).toBeGreaterThan(Number(first.order.tax_amount) * 2);
+  expect(Number(second.order.total_amount)).toBe(Number(second.order.subtotal) + 4 - 2);
   // The coupon could be used once.
   expect((await order(page, { coupon_code: 'NEWYEAR' })).ok).toBe(false);
 

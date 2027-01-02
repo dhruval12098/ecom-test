@@ -25,7 +25,7 @@ export default function FaqList({ faqs }: { faqs: Faq[] }) {
 
   return (
     <>
-      <div className="relative max-w-2xl mx-auto mb-12">
+      <div className="relative max-w-2xl mx-auto mb-5">
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" aria-hidden />
         <input
           type="search"
@@ -37,14 +37,14 @@ export default function FaqList({ faqs }: { faqs: Faq[] }) {
         />
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
         {TOPICS.map(([name, pattern]) => (
           <button
             key={name}
             type="button"
             aria-pressed={topic === name}
             onClick={() => setTopic(topic === name ? null : name)}
-            className={`rounded-lg shadow-sm p-4 text-center hover:shadow-md transition-shadow ${topic === name ? "bg-[#E7F1E7] ring-2 ring-[#266000]" : "bg-white"}`}
+            className={`rounded-2xl border border-gray-200 p-3 text-center transition-colors hover:border-gray-400 ${topic === name ? "bg-[#E7F1E7] ring-2 ring-[#266000]" : "bg-white"}`}
           >
             <span className="block font-medium text-gray-900">{name}</span>
             <span className="block text-sm text-gray-600">{faqs.filter((faq) => pattern.test(textOf(faq))).length} Qs</span>
@@ -52,21 +52,21 @@ export default function FaqList({ faqs }: { faqs: Faq[] }) {
         ))}
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3">
         {!shown.length && (
-          <p role="status" className="bg-white rounded-xl shadow-sm p-6 text-gray-600">{faqs.length ? "No answers found. Try another word or topic." : "No FAQs available."}</p>
+          <p role="status" className="bg-white rounded-2xl border border-gray-200 p-5 text-gray-600">{faqs.length ? "No answers found. Try another word or topic." : "No FAQs available."}</p>
         )}
         {shown.map((faq) => {
           const isOpen = openId === faq.id;
           return (
-            <div key={faq.id} className="bg-white rounded-xl shadow-sm overflow-hidden">
+            <div key={faq.id} className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
               <h2>
                 <button
                   type="button"
                   aria-expanded={isOpen}
                   aria-controls={`answer-${faq.id}`}
                   onClick={() => setOpenId(isOpen ? null : faq.id)}
-                  className="w-full flex justify-between items-center gap-4 p-6 text-left text-lg font-medium text-gray-900"
+                  className="w-full flex justify-between items-center gap-4 px-5 py-4 text-left text-base font-medium text-gray-900"
                 >
                   {faq.question}
                   <ChevronDown className={`h-5 w-5 shrink-0 text-gray-600 transition-transform ${isOpen ? "rotate-180" : ""}`} aria-hidden />

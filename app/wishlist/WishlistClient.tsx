@@ -5,7 +5,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import ProductCard from "@/components/common/ProductCard";
 import EmptyState from "@/components/ui/EmptyState";
-import { mainVariant, type Product, searchProducts } from "@/lib/catalog";
+import { mainVariant, type Product } from "@/lib/catalog";
+import { findIn } from "@/lib/find";
 import { useWishlist, wishKey } from "@/lib/wishlist";
 
 const priceOf = (product: Product) => mainVariant(product)?.price ?? product.price;
@@ -23,7 +24,7 @@ export default function WishlistClient({ products }: { products: Product[] }) {
   const [sort, setSort] = useState("recent");
   const byKey = new Map(products.map((product) => [wishKey(product), product]));
   const wished = saved.flatMap((key) => byKey.get(key) ?? []);
-  const found = query.trim() ? searchProducts(wished, query) : [...wished];
+  const found = query.trim() ? findIn([wished.map((product) => ({ item: product, label: product.name }))], query).lists[0].found : [...wished];
   const { compare } = SORTS[sort];
   if (compare) found.sort(compare);
 

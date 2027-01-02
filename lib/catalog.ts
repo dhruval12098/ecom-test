@@ -30,6 +30,8 @@ export interface Product {
   mainVariantId?: number | null;
   variants: Variant[];
   isSpecial?: boolean;
+  /** The size this card is about, when it is not the usual one. Its link opens that size. */
+  shownVariantId?: number | null;
   category_id?: number | null;
   subcategory_id?: number | null;
   bulk_order_limit?: number | null;
@@ -174,16 +176,25 @@ export const relatedTo = (product: Pick<Product, "id">, category: Category, sub?
 export const productUrl = (product: Pick<Product, "category" | "subcategory" | "slug">) =>
   `/${product.category}/${product.subcategory}/${product.slug}`;
 
+/** The page that collects every product with a discount. */
+export const DEALS = { name: "Tulsi Deals", href: "/tulsi-deals" };
+
+/** The products that are a deal now, each shown with the size that has the discount. The backend decides which ones. */
+export const pickDeals = (products: Product[], deals: Array<{ product_id: number; variant_id: number | null }>): Product[] => {
+  const byId = new Map(products.map((product) => [Number(product.id), product]));
+  return deals.flatMap(({ product_id: id, variant_id: variantId }) => {
+    const product = byId.get(Number(id));
+    const variant = variantId && product?.variants.find((item) => Number(item.id) === Number(variantId));
+    if (!product || (variantId && !variant)) return [];
+    return [variant ? { ...product, mainVariantId: variant.id, shownVariantId: variant.id, weight: variant.name } : product];
+  });
+};
+
 export const allProducts = (categories: Category[]): Product[] =>
   categories.flatMap((category) => [
     ...category.subcategories.flatMap((sub) => sub.products),
     ...(category.category_products ?? [])
   ]);
-
-export const searchProducts = (products: Product[], query: string) => {
-  const words = query.toLowerCase().trim();
-  return words ? products.filter((product) => product.name.toLowerCase().includes(words)) : [];
-};
 
 /** Part of an address as text. A broken "%" must not crash the page. */
 export const fromPath = (part = "") => {

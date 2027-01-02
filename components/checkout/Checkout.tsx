@@ -96,12 +96,13 @@ export default function Checkout({ items, isBuyNow, onOrdered }: { items: CartIt
     () => ({
       items: toQuoteItems(items),
       coupon_code: coupon,
+      customer_email: step === "personal" ? null : form.email.trim(),
       address:
         step === "personal" || isPickup || !hasArea
           ? null
           : { address_country: form.country, address_city: form.city.trim(), address_postal_code: form.postalCode.trim() }
     }),
-    [items, coupon, step, isPickup, hasArea, form.country, form.city, form.postalCode]
+    [items, coupon, step, isPickup, hasArea, form.email, form.country, form.city, form.postalCode]
   );
   const { quote, ask, isCurrent, hasFailed } = useQuote(request, step === "delivery" ? 500 : 0);
   const lines = useMemo(() => withQuote(items, quote), [items, quote]);

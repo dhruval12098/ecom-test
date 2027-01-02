@@ -38,6 +38,16 @@ export const orderOutcome = (order: OrderState): "done" | "cancelled" | "unpaid"
   return lower(payment?.method ?? order.payment_method) === "cod" ? "done" : "unpaid";
 };
 
+/** The VAT inside an order, per rate, from the lowest rate up. */
+export const vatOfItems = (items: Array<{ tax_percent?: number | string | null; vat_amount?: number | string | null }>) => {
+  const cents = new Map<number, number>();
+  for (const { tax_percent, vat_amount } of items) {
+    const rate = Number(tax_percent ?? 0);
+    cents.set(rate, (cents.get(rate) ?? 0) + Math.round(Number(vat_amount ?? 0) * 100));
+  }
+  return [...cents].filter(([, amount]) => amount > 0).sort(([a], [b]) => a - b).map(([rate, amount]) => ({ rate, amount: amount / 100 }));
+};
+
 export type OrderItem = { product_name: string; quantity: number; image_url?: string | null };
 export type OrderInList = OrderState & {
   id: number;

@@ -44,11 +44,11 @@ export default function ReviewPopup({ order, onClose }: { order: Order; onClose:
   };
 
   return (
-    <Dialog label="Rate Your Purchase" onClose={onClose} className="max-w-2xl border-black">
+    <Dialog label="Rate Your Purchase" onClose={onClose} className="max-w-2xl border-gray-200">
       <form onSubmit={submit} className="p-6 text-left space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-bold text-gray-900 flex items-center gap-3">
-            <span className="w-10 h-10 bg-gray-50 border border-black rounded-full flex items-center justify-center">
+            <span className="w-10 h-10 bg-gray-50 border border-gray-300 rounded-full flex items-center justify-center">
               <Star className="h-5 w-5 text-[#266000]" aria-hidden />
             </span>
             Rate Your Purchase
@@ -100,7 +100,7 @@ export default function ReviewPopup({ order, onClose }: { order: Order; onClose:
           </>
         )}
         <div className="flex flex-col-reverse sm:flex-row justify-between gap-3">
-          <button type="button" onClick={onClose} className="px-5 py-2 rounded-lg border border-black text-gray-900 text-sm font-semibold">
+          <button type="button" onClick={onClose} className="px-5 py-2 rounded-lg border border-gray-300 text-gray-900 text-sm font-semibold">
             {done.length ? "Close" : "Skip for now"}
           </button>
           {!isDone && (

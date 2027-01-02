@@ -4,6 +4,7 @@ import { ArrowLeft, Check } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { IncludedVat } from "@/components/cart/PriceLines";
 import ProductImage from "@/components/common/ProductImage";
 import StatusPill from "@/components/orders/StatusPill";
 import { useReorder } from "@/components/orders/useReorder";
@@ -12,9 +13,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import ApiService from "@/lib/api";
 import { ApiError } from "@/lib/api/client";
 import { formatCurrency } from "@/lib/currency";
-import { orderDate, orderNumber, orderOutcome, orderSteps, paymentLabel, statusLabel } from "@/lib/orders";
+import { orderDate, orderNumber, orderOutcome, orderSteps, paymentLabel, statusLabel, vatOfItems } from "@/lib/orders";
 
-type Item = { id: number; product_id: number; product_name: string; variant_name?: string | null; image_url?: string | null; quantity: number; unit_price: number; total_price: number };
+type Item = { id: number; product_id: number; product_name: string; variant_name?: string | null; image_url?: string | null; quantity: number; unit_price: number; total_price: number; tax_percent?: number | null; vat_amount?: number | null };
 type Entry = { id: number; status: string; changed_at?: string };
 const money = (value: unknown) => formatCurrency(Number(value) || 0);
 const heading = "mb-3 font-bold text-gray-900";
@@ -140,11 +141,12 @@ export default function OrderPage() {
                     <Cost label="Subtotal">{money(order.subtotal)}</Cost>
                     {!isPickup && <Cost label="Shipping">{Number(order.shipping_fee) ? money(order.shipping_fee) : "Free"}</Cost>}
                     {Number(order.discount_amount) > 0 && <Cost label={order.coupon_code ? `Coupon ${order.coupon_code}` : "Discount"}>{`-${money(order.discount_amount)}`}</Cost>}
-                    <Cost label="Tax (VAT)">{money(order.tax_amount)}</Cost>
+                    {!order.prices_include_vat && <Cost label="Tax (VAT)">{money(order.tax_amount)}</Cost>}
                     <div className="flex justify-between border-t border-gray-200 pt-3 text-base font-bold text-gray-900">
                       <dt>Total</dt>
                       <dd className="tabular-nums">{money(order.total_amount)}</dd>
                     </div>
+                    {order.prices_include_vat && <IncludedVat taxes={vatOfItems(items)} />}
                   </dl>
                 </section>
                 <section>

@@ -60,6 +60,49 @@ test('search: suggestions, result page, nothing found', async ({ page }) => {
   await expect(page.getByRole('main')).toContainText(/no (products|results)|nothing/i);
 });
 
+test('search: typing mistakes, other names, meals, categories and the arrow keys', async ({ page }) => {
+  await page.goto('/');
+  const field = page.getByRole('banner').getByRole('searchbox', { name: 'Search for products' });
+  const line = (name: string | RegExp) => page.getByRole('banner').getByRole('search').locator('xpath=..').getByRole('link', { name });
+  await field.fill('saffrin');
+  await expect(line(/Saffron/)).toBeVisible();
+  await expect(page.getByText('Nothing fits exactly. These come closest.')).toBeVisible();
+  await field.fill('chawal');
+  await expect(line(/^Rice.*In Food/)).toHaveAttribute('href', '/food/rice');
+  await field.fill('thali');
+  await expect(line(/Thali/).first()).toHaveAttribute('href', /^\/special\/meals\//);
+  await field.press('ArrowDown');
+  await expect(line(/Thali/).first()).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(field).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/special\/meals\//);
+  await page.goto('/search?q=safron');
+  await expect(page.getByRole('main').getByText('Saffron').first()).toBeVisible();
+});
+
+for (const width of [320, 375, 430]) {
+  test(`phone ${width}: the search is a short field next to the cart, its list is as wide as the screen`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 750 });
+    await page.goto('/');
+    const field = page.getByRole('searchbox', { name: 'Search for products' });
+    const logo = (await page.getByRole('img', { name: 'Tulsi, home' }).first().boundingBox())!;
+    const cart = (await page.getByRole('link', { name: 'Cart' }).first().boundingBox())!;
+    const box = (await field.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(logo.x + logo.width);
+    expect(box.x + box.width).toBeLessThanOrEqual(cart.x + 1);
+    expect(Math.abs(box.y + box.height / 2 - (cart.y + cart.height / 2))).toBeLessThan(4);
+    expect(box.width).toBeGreaterThan(90);
+    expect(box.width).toBeLessThanOrEqual(192);
+    await field.fill('rice');
+    const list = page.getByRole('link', { name: /^Rice/ }).first();
+    await expect(list).toBeVisible();
+    expect((await list.boundingBox())!.width).toBeGreaterThan(width - 60);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}
+
 test('wishlist: add, still there after a reload, remove', async ({ page }) => {
   await page.goto('/food/rice/rice');
   await page.getByRole('main').getByRole('button', { name: /wishlist/i }).first().click();
@@ -191,6 +234,16 @@ test('a private link shows the closed shop to one browser only', async ({ page, 
     const [cookie] = (await page.context().cookies()).filter(({ name }) => name === 'shop-preview');
     expect(cookie).toMatchObject({ httpOnly: true, secure: true });
 
+    // The owner can also try out an order. Everybody else is refused.
+    const body = { customer_name: 'Shop Owner', customer_email: 'owner@mail.test', customer_phone: '+32470000000', address_street: 'Street 1', address_city: 'Gent', address_postal_code: '9000', address_country: 'Belgium', total_amount: 12.5, items: [{ product_id: 1, quantity: 1 }], payment: { method: 'cod' } };
+    expect((await page.request.post(`${BACKEND}/api/orders`, { data: body })).status()).toBe(503);
+    const placed = await page.evaluate(async (order) => {
+      const response = await fetch('/api/preview/order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(order) });
+      return { status: response.status, answer: await response.json() };
+    }, body);
+    expect(placed.answer.success, JSON.stringify(placed.answer)).toBe(true);
+    expect((await other.request.post(new URL('/api/preview/order', link).href, { data: body })).status()).toBe(503);
+
     // Somebody else gets the same link.
     const stranger = await other.newPage();
     await stranger.goto(link);
@@ -257,4 +310,21 @@ test('a visitor who is not logged in does not download the login library', async
   await page.waitForTimeout(1500);
   expect(scripts.length).toBeGreaterThan(3);
   expect(scripts.some((text) => text.includes('GoTrueClient'))).toBe(false);
+});
+
+test('announcements change in the same place, and wait under the mouse', async ({ page }) => {
+  test.setTimeout(150_000);
+  await practice.sql("update announcement_bar set message = 'First one | Second one', speed = 4");
+  await expect.poll(async () => (await page.request.get('/faq')).text(), { timeout: 100_000, intervals: [1000] }).toContain('Second one');
+  await page.goto('/faq');
+  const bar = page.getByRole('region', { name: 'Announcements' });
+  const shown = bar.locator('[data-shown=true]');
+  await expect(shown).toHaveText('First one');
+  const before = await bar.boundingBox();
+  await expect(shown).toHaveText('Second one');
+  expect(await bar.boundingBox()).toEqual(before);
+  await bar.hover();
+  const held = (await shown.textContent())!;
+  await page.waitForTimeout(2600);
+  await expect(shown).toHaveText(held);
 });

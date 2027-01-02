@@ -1,4 +1,4 @@
-import { type Category, findPlan, type PricePlan, toListed } from "@/lib/catalog";
+import { allProducts, type Category, findPlan, pickDeals, type PricePlan, type Product, toListed } from "@/lib/catalog";
 import { ApiError, type Data, forget, read, readOr } from "./client";
 
 const toNumber = (value: Data) => (value === undefined || value === null || value === "" ? undefined : Number(value));
@@ -37,13 +37,23 @@ const toMeal = (raw: Data): Data => ({
 });
 
 export const getMenu = () =>
-  readOr({ categories: [], specialCategories: [], announcement: null, settings: null }, "/api/menu", 30);
+  readOr({ categories: [], specialCategories: [], hasDeals: false, welcome: null, announcement: null, settings: null }, "/api/menu", 30);
 
 const getPlans = (): Promise<PricePlan[]> => readOr([], "/api/scheduled-pricing/active-all", 30);
 
 /** Categories with their subcategories and products, priced the way they are sold now. */
-export const getCategories = async (): Promise<Category[]> => {
-  const [categories, plans] = await Promise.all([readOr([], "/api/categories"), getPlans()]);
+export const getCategories = () => readCategories("/api/categories");
+/** The same without the long texts and extra pictures: enough for cards and search, and much smaller. */
+export const getCategoriesForCards = () => readCategories("/api/categories?for=cards");
+
+/** Every product that has a discount now. */
+export const getDeals = async (): Promise<Product[]> => {
+  const [categories, deals] = await Promise.all([getCategoriesForCards(), readOr([], "/api/deals", 30)]);
+  return pickDeals(allProducts(categories), deals);
+};
+
+const readCategories = async (path: string): Promise<Category[]> => {
+  const [categories, plans] = await Promise.all([readOr([], path), getPlans()]);
   return categories.map((category: Data) => ({
     ...category,
     subcategories: (category.subcategories || []).map((sub: Data) => ({
